@@ -1,0 +1,64 @@
+# ==================================================================
+# Danaco Hotmail - konfiguracja serwera pocztowego (Stalwart 0.16)
+# Etap: BUDOWA - porty nieuprzywilejowane; produkcyjne (25/465/587/993)
+# po instalacji unita systemd z AmbientCapabilities=CAP_NET_BIND_SERVICE.
+# Kopia zapasowa przed kazda zmiana -> /srv/danaco/danaco-mail/serwer/_backups/
+# ==================================================================
+
+[server]
+hostname = "mail.danaco-group.pl"
+
+[server.listener.smtp]
+bind = ["0.0.0.0:2525"]
+protocol = "smtp"
+
+[server.listener.submission]
+bind = ["0.0.0.0:2587"]
+protocol = "smtp"
+
+[server.listener.submissions]
+bind = ["0.0.0.0:2465"]
+protocol = "smtp"
+tls.implicit = true
+
+[server.listener.imap]
+bind = ["127.0.0.1:2143"]
+protocol = "imap"
+
+[server.listener.imaptls]
+bind = ["0.0.0.0:2993"]
+protocol = "imap"
+tls.implicit = true
+
+[server.listener.http]
+bind = ["127.0.0.1:2580"]
+protocol = "http"
+
+[storage]
+data = "rocksdb"
+fts = "rocksdb"
+blob = "rocksdb"
+lookup = "rocksdb"
+directory = "internal"
+
+[store.rocksdb]
+type = "rocksdb"
+path = "/srv/danaco/danaco-mail/serwer/dane/rocksdb"
+compression = "lz4"
+
+[directory.internal]
+type = "internal"
+store = "rocksdb"
+
+[tracer.dziennik]
+type = "log"
+level = "info"
+path = "/srv/danaco/danaco-mail/serwer/dziennik"
+prefix = "stalwart.log"
+rotate = "daily"
+ansi = false
+enable = true
+
+[authentication.fallback-admin]
+user = "admin"
+secret = "***USUNIETO-P11***"

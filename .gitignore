@@ -1,0 +1,65 @@
+# treści spraw klientów — NIGDY do repozytorium
+Katalog spraw procesowych/
+dane-akt-klientow/
+repozytorium-akt/
+repertorium/
+**/akta/
+Pisma/
+magazyn-spraw.json
+*.pdf
+*.docx
+*.doc
+
+# wydania binarne — powstają z kodu
+wydania/
+wydania-publiczne/
+*.AppImage
+*.exe
+*.dmg
+*.deb
+*.rpm
+
+# środowiska i zależności
+.venv/
+.venv-ocr/
+.danaco-venv/
+srodowiska/
+node_modules/
+__pycache__/
+*.pyc
+.next/
+dist/
+build/
+
+# sekrety
+.env
+.env.*
+!.env.wzor
+*.haslo
+*.klucz
+*.key
+*.pem
+*.crt
+.sekrety/
+oauth-token
+
+# dane, kopie, rusztowanie, sesje modeli
+_*/
+.claude*/
+lustra-repozytoriow/
+*.git/
+*.db
+*.db-*
+*.sqlite*
+*.zst
+*.xz
+*.tar.gz
+*.zip
+dane/
+releases/
+dziennik/
+*.log
+
+# binarka serwera poczty (100 MB, pobierana z wydan Stalwart)
+serwer/serwer/
+dist.bak-*/

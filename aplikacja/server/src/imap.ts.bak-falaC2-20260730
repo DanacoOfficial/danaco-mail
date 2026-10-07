@@ -1,0 +1,299 @@
+import { ImapFlow } from 'imapflow'
+import { simpleParser, type AddressObject } from 'mailparser'
+import { db } from '../db'
+import { decryptSecret } from '../crypto'
+
+export interface Account {
+  id: string; user_id: string; label: string; email: string; from_name: string; reply_to: string
+  imap_host: string; imap_port: number; imap_secure: number
+  smtp_host: string; smtp_port: number; smtp_secure: number; smtp_starttls: number
+  username: string; secret_enc: string; color: string
+}
+
+export function getAccount(userId: string, accountId: string): Account | null {
+  return (db.prepare('SELECT * FROM email_accounts WHERE id=? AND user_id=?').get(accountId, userId) as any) || null
+}
+export function accountPassword(a: Account): string { return decryptSecret(a.secret_enc) }
+
+export function buildClient(a: { imap_host: string; imap_port: number; imap_secure: number; username: string }, pass: string): ImapFlow {
+  return new ImapFlow({
+    host: a.imap_host, port: a.imap_port, secure: !!a.imap_secure,
+    auth: { user: a.username, pass },
+    logger: false, emitLogs: false, clientInfo: { name: 'Danaco Mail', vendor: 'Danaco Group' },
+  })
+}
+
+// ---------- serialized connection pool (1 reused connection per account) ----------
+interface Pooled { client: ImapFlow; idle: NodeJS.Timeout | null }
+const pool = new Map<string, Pooled>()
+const locks = new Map<string, Promise<unknown>>()
+const IDLE_MS = 120_000
+
+async function ensure(a: Account): Promise<Pooled> {
+  const cur = pool.get(a.id)
+  if (cur && cur.client.usable) return cur
+  if (cur) { try { await cur.client.logout() } catch { /* ignore */ } pool.delete(a.id) }
+  const client = buildClient(a, accountPassword(a))
+  await client.connect()
+  const p: Pooled = { client, idle: null }
+  pool.set(a.id, p)
+  return p
+}
+function touch(p: Pooled, id: string) {
+  if (p.idle) clearTimeout(p.idle)
+  p.idle = setTimeout(async () => { try { await p.client.logout() } catch { /* ignore */ } pool.delete(id) }, IDLE_MS)
+}
+export async function withImap<T>(a: Account, fn: (c: ImapFlow) => Promise<T>): Promise<T> {
+  const prev = locks.get(a.id) || Promise.resolve()
+  let release!: () => void
+  const gate = new Promise<void>(r => { release = r })
+  locks.set(a.id, prev.then(() => gate))
+  await prev.catch(() => {})
+  try {
+    const p = await ensure(a)
+    try {
+      const r = await fn(p.client)
+      touch(p, a.id)
+      return r
+    } catch (e) {
+      try { await p.client.logout() } catch { /* ignore */ }
+      if (p.idle) clearTimeout(p.idle)
+      pool.delete(a.id)
+      throw e
+    }
+  } finally { release() }
+}
+
+// ---------- helpers ----------
+function fmtAddr(a: any) { return { name: a?.name || '', address: a?.address || '' } }
+function addrList(list: any): { name: string; address: string }[] { return Array.isArray(list) ? list.map(fmtAddr) : [] }
+function fromAddressObject(ao?: AddressObject | AddressObject[]): { name: string; address: string }[] {
+  if (!ao) return []
+  const arr = Array.isArray(ao) ? ao : [ao]
+  const out: { name: string; address: string }[] = []
+  for (const a of arr) for (const v of (a.value || [])) out.push({ name: v.name || '', address: v.address || '' })
+  return out
+}
+function hasAttachments(node: any): boolean {
+  if (!node) return false
+  if (node.disposition && String(node.disposition).toLowerCase() === 'attachment') return true
+  if (Array.isArray(node.childNodes)) return node.childNodes.some(hasAttachments)
+  return false
+}
+function mapEnvelope(m: any) {
+  const env = m.envelope || {}
+  const flags: Set<string> = m.flags || new Set()
+  const from = addrList(env.from)
+  return {
+    uid: m.uid,
+    subject: env.subject || '(bez tematu)',
+    from, fromText: from[0] ? (from[0].name || from[0].address) : '',
+    to: addrList(env.to),
+    date: (env.date instanceof Date ? env.date.toISOString() : env.date) || (m.internalDate instanceof Date ? m.internalDate.toISOString() : m.internalDate) || null,
+    flags: Array.from(flags),
+    seen: flags.has('\\Seen'), flagged: flags.has('\\Flagged'), answered: flags.has('\\Answered'), draft: flags.has('\\Draft'),
+    size: m.size || 0,
+    hasAttachments: hasAttachments(m.bodyStructure),
+  }
+}
+const FETCH_LIST = { uid: true, envelope: true, flags: true, internalDate: true, size: true, bodyStructure: true } as const
+
+// ---------- operations ----------
+export async function listFolders(a: Account) {
+  return withImap(a, async (c) => {
+    const list = await c.list()
+    const out: any[] = []
+    for (const f of list) {
+      const noselect = (f.flags as Set<string> | undefined)?.has('\\Noselect')
+      let messages: number | null = null, unseen: number | null = null
+      if (!noselect) {
+        try { const st = await c.status(f.path, { messages: true, unseen: true }); messages = st.messages ?? null; unseen = st.unseen ?? null } catch { /* ignore */ }
+      }
+      out.push({ path: f.path, name: f.name, delimiter: f.delimiter || '/', specialUse: f.specialUse || null, subscribed: f.subscribed !== false, messages, unseen })
+    }
+    return out
+  })
+}
+
+export async function listMessages(a: Account, folder: string, opts: { limit?: number; offset?: number; search?: string } = {}) {
+  const limit = Math.min(Math.max(opts.limit || 50, 1), 200)
+  const offset = Math.max(opts.offset || 0, 0)
+  return withImap(a, async (c) => {
+    const lock = await c.getMailboxLock(folder)
+    try {
+      if (opts.search && opts.search.trim()) {
+        const q = opts.search.trim()
+        let uids = (await c.search({ or: [{ subject: q }, { from: q }, { to: q }, { body: q }] }, { uid: true })) as number[] | false
+        const all = (uids || []).sort((x, y) => y - x)
+        const page = all.slice(offset, offset + limit)
+        const items: any[] = []
+        if (page.length) for await (const m of c.fetch(page.join(','), FETCH_LIST, { uid: true })) items.push(mapEnvelope(m))
+        items.sort((x, y) => y.uid - x.uid)
+        return { total: all.length, offset, limit, messages: items }
+      }
+      const mb = c.mailbox && typeof c.mailbox !== 'boolean' ? c.mailbox : null
+      const total = mb ? mb.exists : 0
+      if (!total) return { total: 0, offset, limit, messages: [] }
+      const end = total - offset
+      if (end < 1) return { total, offset, limit, messages: [] }
+      const start = Math.max(1, end - limit + 1)
+      const items: any[] = []
+      for await (const m of c.fetch(`${start}:${end}`, FETCH_LIST)) items.push(mapEnvelope(m))
+      items.sort((x, y) => y.uid - x.uid)
+      return { total, offset, limit, messages: items }
+    } finally { lock.release() }
+  })
+}
+
+export async function getMessage(a: Account, folder: string, uid: number, markSeen = true) {
+  return withImap(a, async (c) => {
+    const lock = await c.getMailboxLock(folder)
+    try {
+      const msg = await c.fetchOne(String(uid), { uid: true, source: true, flags: true }, { uid: true })
+      if (!msg || !msg.source) throw new Error('not_found')
+      const parsed = await simpleParser(msg.source as Buffer)
+      const flags = (msg.flags as Set<string>) || new Set<string>()
+      if (markSeen && !flags.has('\\Seen')) { try { await c.messageFlagsAdd(String(uid), ['\\Seen'], { uid: true }) } catch { /* ignore */ } }
+      return {
+        uid,
+        subject: parsed.subject || '(bez tematu)',
+        from: fromAddressObject(parsed.from), to: fromAddressObject(parsed.to), cc: fromAddressObject(parsed.cc),
+        date: parsed.date ? parsed.date.toISOString() : null,
+        messageId: parsed.messageId || null, inReplyTo: parsed.inReplyTo || null,
+        references: Array.isArray(parsed.references) ? parsed.references : (parsed.references ? [parsed.references] : []),
+        html: parsed.html || null, text: parsed.text || null,
+        flags: Array.from(flags),
+        attachments: (parsed.attachments || []).map((att, i) => ({
+          index: i, filename: att.filename || `zalacznik-${i + 1}`, contentType: att.contentType || 'application/octet-stream',
+          size: att.size || (att.content ? (att.content as Buffer).length : 0), cid: att.cid || null, inline: att.contentDisposition === 'inline',
+        })),
+      }
+    } finally { lock.release() }
+  })
+}
+
+export async function getAttachment(a: Account, folder: string, uid: number, index: number) {
+  return withImap(a, async (c) => {
+    const lock = await c.getMailboxLock(folder)
+    try {
+      const msg = await c.fetchOne(String(uid), { uid: true, source: true }, { uid: true })
+      if (!msg || !msg.source) throw new Error('not_found')
+      const parsed = await simpleParser(msg.source as Buffer)
+      const att = (parsed.attachments || [])[index]
+      if (!att) throw new Error('attachment_not_found')
+      return { filename: att.filename || `zalacznik-${index + 1}`, contentType: att.contentType || 'application/octet-stream', content: att.content as Buffer }
+    } finally { lock.release() }
+  })
+}
+
+// Zwraca załącznik osadzony (inline) o podanym Content-ID (cid:) — do renderu obrazów w treści.
+export async function getInline(a: Account, folder: string, uid: number, cid: string) {
+  const wanted = cid.replace(/^<|>$/g, '').trim().toLowerCase()
+  return withImap(a, async (c) => {
+    const lock = await c.getMailboxLock(folder)
+    try {
+      const msg = await c.fetchOne(String(uid), { uid: true, source: true }, { uid: true })
+      if (!msg || !msg.source) throw new Error('not_found')
+      const parsed = await simpleParser(msg.source as Buffer)
+      const att = (parsed.attachments || []).find(x => (x.cid || '').replace(/^<|>$/g, '').trim().toLowerCase() === wanted)
+      if (!att) throw new Error('inline_not_found')
+      return { filename: att.filename || 'inline', contentType: att.contentType || 'application/octet-stream', content: att.content as Buffer }
+    } finally { lock.release() }
+  })
+}
+
+export async function setFlag(a: Account, folder: string, uid: number, flag: string, value: boolean) {
+  return withImap(a, async (c) => {
+    const lock = await c.getMailboxLock(folder)
+    try {
+      if (value) await c.messageFlagsAdd(String(uid), [flag], { uid: true })
+      else await c.messageFlagsRemove(String(uid), [flag], { uid: true })
+      return true
+    } finally { lock.release() }
+  })
+}
+
+async function specialFolder(c: ImapFlow, use: string): Promise<string | null> {
+  const list = await c.list()
+  return list.find(f => f.specialUse === use)?.path || null
+}
+
+export async function moveMessage(a: Account, src: string, uid: number, dest: string) {
+  return withImap(a, async (c) => {
+    const lock = await c.getMailboxLock(src)
+    try { await c.messageMove(String(uid), dest, { uid: true }); return { moved: true, to: dest } } finally { lock.release() }
+  })
+}
+
+export async function deleteMessage(a: Account, folder: string, uid: number) {
+  return withImap(a, async (c) => {
+    const trash = await specialFolder(c, '\\Trash')
+    const lock = await c.getMailboxLock(folder)
+    try {
+      if (trash && trash !== folder) { await c.messageMove(String(uid), trash, { uid: true }); return { moved: true, to: trash } }
+      await c.messageDelete(String(uid), { uid: true })
+      return { deleted: true }
+    } finally { lock.release() }
+  })
+}
+
+// ---------- folder operations ----------
+export async function createFolder(a: Account, path: string) {
+  return withImap(a, async (c) => { await c.mailboxCreate(path); return { ok: true, path } })
+}
+export async function renameFolder(a: Account, path: string, newPath: string) {
+  return withImap(a, async (c) => { await c.mailboxRename(path, newPath); return { ok: true, path: newPath } })
+}
+export async function deleteFolder(a: Account, path: string) {
+  return withImap(a, async (c) => { await c.mailboxDelete(path); return { ok: true } })
+}
+export async function markAllSeen(a: Account, folder: string) {
+  return withImap(a, async (c) => {
+    const lock = await c.getMailboxLock(folder)
+    try { await c.messageFlagsAdd('1:*', ['\\Seen']); return { ok: true } } finally { lock.release() }
+  })
+}
+export async function emptyFolder(a: Account, folder: string) {
+  return withImap(a, async (c) => {
+    const trash = await specialFolder(c, '\\Trash')
+    const lock = await c.getMailboxLock(folder)
+    try {
+      if (trash && trash !== folder) { try { await c.messageMove('1:*', trash); return { moved: true } } catch { /* fallthrough */ } }
+      await c.messageDelete('1:*'); return { deleted: true }
+    } finally { lock.release() }
+  })
+}
+export async function bulkFlag(a: Account, folder: string, uids: number[], flag: string, value: boolean) {
+  if (!uids.length) return { ok: true }
+  return withImap(a, async (c) => {
+    const lock = await c.getMailboxLock(folder)
+    try { const s = uids.join(','); if (value) await c.messageFlagsAdd(s, [flag], { uid: true }); else await c.messageFlagsRemove(s, [flag], { uid: true }); return { ok: true } } finally { lock.release() }
+  })
+}
+export async function bulkMove(a: Account, folder: string, uids: number[], dest: string) {
+  if (!uids.length) return { ok: true }
+  return withImap(a, async (c) => {
+    const lock = await c.getMailboxLock(folder)
+    try { await c.messageMove(uids.join(','), dest, { uid: true }); return { ok: true, to: dest } } finally { lock.release() }
+  })
+}
+export async function bulkDelete(a: Account, folder: string, uids: number[]) {
+  if (!uids.length) return { ok: true }
+  return withImap(a, async (c) => {
+    const trash = await specialFolder(c, '\\Trash')
+    const lock = await c.getMailboxLock(folder)
+    try {
+      const s = uids.join(',')
+      if (trash && trash !== folder) { await c.messageMove(s, trash, { uid: true }); return { moved: true, to: trash } }
+      await c.messageDelete(s, { uid: true }); return { deleted: true }
+    } finally { lock.release() }
+  })
+}
+
+export async function testConnection(cfg: { imap_host: string; imap_port: number; imap_secure: number; username: string }, pass: string) {
+  const client = buildClient(cfg, pass)
+  await client.connect()
+  const list = await client.list()
+  await client.logout()
+  return { ok: true, folders: list.length }
+}

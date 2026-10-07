@@ -1,0 +1,26 @@
+[Unit]
+Description=Danaco Hotmail — serwer pocztowy (Stalwart) · Danaco Group
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/opt/danaco/hotmail
+ExecStart=/opt/danaco/hotmail/serwer/stalwart --config /opt/danaco/hotmail/konfiguracja/datastore.json
+Restart=always
+RestartSec=3
+# Porty uprzywilejowane (25/465/587/993) bez roota:
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+# Hartowanie:
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=read-only
+ReadWritePaths=/opt/danaco/hotmail
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

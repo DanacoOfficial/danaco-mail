@@ -1,0 +1,19 @@
+{
+  "name": "danaco-mail",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Danaco Mail — niezależny, autonomiczny klient poczty IMAP w stylu Outlooka (mail.danaco-core.pl)",
+  "author": "Danaco Group",
+  "license": "UNLICENSED",
+  "scripts": {
+    "install:all": "npm install --prefix server && npm install --prefix web",
+    "build": "npm run build --prefix web",
+    "typecheck": "npm run typecheck --prefix server && npm run typecheck --prefix web",
+    "dev:server": "npm run dev --prefix server",
+    "dev:web": "npm run dev --prefix web",
+    "start": "npm run start --prefix server"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
