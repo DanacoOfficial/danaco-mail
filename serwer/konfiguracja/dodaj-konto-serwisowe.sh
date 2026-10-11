@@ -4,7 +4,7 @@
 # Haslo generuje sam i zapisuje w pliku 600; nigdy go nie wypisuje.
 set -euo pipefail
 NAZWA="$1"; DOMENA_ID="$2"; PLIK="$3"; OPIS="${4:-konto serwisowe}"
-K=/srv/danaco/danaco-mail/serwer/konfiguracja; A=http://127.0.0.1:2580
+K=/etc/danaco/secrets/danaco-mail/hotmail; A=http://127.0.0.1:2580
 H=$(cat $K/admin.haslo)
 J() { curl -s -u "admin:$H" -H 'Content-Type: application/json' -X POST "$A/jmap/" -d "$1"; }
 if [ ! -f "$PLIK" ]; then
