@@ -6,3 +6,13 @@
 6243aa354028bebacd47a05a6f0262331db16f68:serwer/dokumentacja/bootstrap-0.16-procedura.md:curl-auth-user:56
 6243aa354028bebacd47a05a6f0262331db16f68:serwer/dokumentacja/bootstrap-0.16-procedura.md:curl-auth-user:59
 6243aa354028bebacd47a05a6f0262331db16f68:serwer/dokumentacja/bootstrap-0.16-procedura.md:curl-auth-user:80
+# Luki G5 (14.10.2026): te same 7 symboli zastępczych w commicie 15df92e6 sprzed oczyszczenia historii (gałęzie lokalne glowna,
+# main-przed-oczyszczeniem-p11, p11-monorepo; poza GitHubem); 0 dopasowań do /etc/danaco/secrets. Trafienie generic-api-key w
+# serwer/konfiguracja/config.toml:64 tego commitu jest PRAWDZIWYM sekretem Stalwarta i NIE jest tu wyciszone (do rotacji przez Danaco Official).
+15df92e68da682061e5ddce18b49b9efa6f74e6b:serwer/dokumentacja/bootstrap-0.16-procedura.md:curl-auth-user:53
+15df92e68da682061e5ddce18b49b9efa6f74e6b:serwer/dokumentacja/bootstrap-0.16-procedura.md:curl-auth-user:56
+15df92e68da682061e5ddce18b49b9efa6f74e6b:serwer/dokumentacja/bootstrap-0.16-procedura.md:curl-auth-user:59
+15df92e68da682061e5ddce18b49b9efa6f74e6b:serwer/dokumentacja/bootstrap-0.16-procedura.md:curl-auth-user:80
+15df92e68da682061e5ddce18b49b9efa6f74e6b:serwer/dokumentacja/bootstrap-0.16-procedura.md:curl-auth-user:134
+15df92e68da682061e5ddce18b49b9efa6f74e6b:serwer/dokumentacja/bootstrap-0.16-procedura.md:curl-auth-user:149
+15df92e68da682061e5ddce18b49b9efa6f74e6b:serwer/dokumentacja/bootstrap-0.16-procedura.md:curl-auth-user:176
