@@ -1,4 +1,4 @@
-# repositories/danaco-mail/docs — dokumentacja projektu w repozytorium
+# danaco-mail/repository/docs — dokumentacja projektu w repozytorium
 
 ## Cel
 Katalog `docs/` monorepo `danaco-mail`: dokumentacja projektu w repozytorium (architektura, decyzje, eksploatacja).

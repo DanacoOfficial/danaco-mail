@@ -1,5 +1,5 @@
 # Wzorzec .gitignore repozytorium projektu w układzie monorepo (plan przebudowy, P11 krok 3; B1 §6, B2 U1).
-# Kopiowany do repositories/danaco-<projekt>/.gitignore; reguły własne projektu dopisuje się na końcu.
+# Kopiowany do danaco-<projekt>/repository/.gitignore; reguły własne projektu dopisuje się na końcu.
 
 # Zależności i środowiska języków
 node_modules/
@@ -23,7 +23,7 @@ dist/
 .turbo/
 coverage/
 
-# Dane, dzienniki i wydania (miejsce: environments/ i releases/ projektu)
+# Dane, dzienniki i wydania (miejsce: environments/ i build/ projektu)
 /data/
 /logs/
 *.log

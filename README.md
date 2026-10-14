@@ -1,4 +1,4 @@
-# repositories/danaco-mail — monorepo projektu danaco-mail
+# danaco-mail/repository — monorepo projektu danaco-mail
 
 ## Cel
 Jedno repozytorium git projektu `danaco-mail` (standard katalogów rozdz. 8) = GitHub `DanacoGroup/danaco-mail` (prywatne,

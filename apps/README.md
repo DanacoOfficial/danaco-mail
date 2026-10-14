@@ -1,4 +1,4 @@
-# repositories/danaco-mail/apps — aplikacje projektu
+# danaco-mail/repository/apps — aplikacje projektu
 
 ## Cel
 Katalog `apps/` monorepo `danaco-mail`: aplikacje projektu (`apps/<produkt>/<aplikacja>`).
