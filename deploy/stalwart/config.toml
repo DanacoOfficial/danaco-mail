@@ -62,4 +62,4 @@ enable = true
 
 [authentication.fallback-admin]
 user = "admin"
-secret = "%{file:/etc/danaco/secrets/danaco-mail/hotmail/admin.haslo}%"   # weryfikacja r1 2026-10-07: hasło jawne usunięte, wartość w pliku 600
+secret = "%{file:/etc/danaco/secrets/danaco-mail/hotmail/admin.password}%"   # weryfikacja r1 2026-10-07: hasło jawne usunięte, wartość w pliku 600

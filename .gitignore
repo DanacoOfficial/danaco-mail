@@ -51,7 +51,7 @@ id_rsa*
 .DS_Store
 
 # --- danaco-mail (reguły projektu) ---
-# Klient WWW: w repozytorium tylko zbudowany artefakt (źródła nieodnalezione 14.10.2026) — wyjątek od dist/.
+# Klient WWW: zbudowany artefakt apps/mail/*/web/dist (wyjątek od dist/); źródła klienta: apps/mail/web (odnalezione 14.10.2026).
 !/apps/mail/*/web/dist/
 # Dane i certyfikaty klienta TLS serwerów poczty: environments/production/data/mail-{group,core} (BindPaths).
 /apps/mail/*/server/data/

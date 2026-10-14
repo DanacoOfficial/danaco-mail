@@ -1,0 +1,106 @@
+/* ============================================================================
+   DANACO MAIL — MOSTEK TOKENÓW (warstwa zgodności, Fala D / zadanie M4)
+   Mapuje dotychczasowe zmienne aplikacji Mail:
+     - styles.css   (dawna paleta forest+gold),
+     - dm-shell.css (dawna paleta navy+cyan)
+   na tokeny systemu projektowego Danaco (--dn-*, plik tokens.css).
+   Ładowany PO stylach aplikacji — przy tej samej specyficzności wygrywa
+   kolejnością (tak jak mostek w Hubie). NIE przepisujemy komponentów.
+   Cyjan wycofany jako kolor marki — mapowany wyłącznie na tokeny „info"
+   (PRZEWODNIK-MARKI.md, sekcja 6.3). Fallbacki = dotychczasowe wartości.
+   ============================================================================ */
+
+:root {
+  /* --- styles.css (dawna paleta forest+gold) --- */
+  --bg-app: var(--dn-tlo, #F9F9F7);
+  --surface: var(--dn-powierzchnia, #FFFFFF);
+  --card: var(--dn-panel, #FFFFFF);
+  --sidebar-bg: var(--dn-powierzchnia-2, #FAFAF8);
+  --hover: var(--dn-hover, #F1F0EC);
+  --border: var(--dn-obrys, #E8E6E2);
+  --border-subtle: var(--dn-obrys-subtelny, #EDEDEB);
+  --border-strong: var(--dn-obrys-mocny, #D5D3CF);
+  --text: var(--dn-tekst, #1A1A24);
+  --text-2: var(--dn-tekst-2, #4A4A56);
+  --text-3: var(--dn-tekst-3, #6E6E7A);
+  --text-4: var(--dn-tekst-3, #9A9AA2);
+  --text-inv: var(--dn-tekst-inv, #FFFFFF);
+  --gold: var(--dn-zloto-500, #B5A17C);
+  --gold-dark: var(--dn-zloto-700, #8A7A58);
+  --gold-light: var(--dn-zloto-300, #C8B68F);
+  --gold-ghost: var(--dn-akcent-tlo, #F7F5F0);
+  /* zieleń „forest" → granat marki (ujednolicenie akcentu, przewodnik 6.2/6.3) */
+  --forest: var(--dn-marka, #0C1F14);
+  --forest-2: var(--dn-marka-hover, #1A4D2E);
+  --forest-light: var(--dn-granat-400, #3D8B66);
+  --red: var(--dn-blad-fg, #A04040);
+  --green-action: var(--dn-sukces-fg, #4A7A60);
+  --amber: var(--dn-ostrz-fg, #8A6820);
+  --steel: var(--dn-info-fg, #4A7090);
+  --blue: var(--dn-info-fg, #2c5f8a);
+  --shadow: var(--dn-cien-2, 0 1px 3px rgba(20,20,30,.06), 0 4px 16px rgba(20,20,30,.05));
+  --shadow-lg: var(--dn-cien-lg, 0 8px 40px rgba(20,20,30,.16));
+  --radius: var(--dn-r-md, 10px);
+  --radius-sm: var(--dn-r-sm, 7px);
+
+  /* --- dm-shell.css (dawna paleta navy+cyan) --- */
+  --navy: var(--dn-marka, #15243E);
+  --navy-3: var(--dn-granat-400, #33446b);
+  /* cyjan → wyłącznie tokeny „info" */
+  --cyan: var(--dn-info, #1AB4EA);
+  --cyan-d: var(--dn-info-txt, #0C7BAC);
+  --cyan-50: var(--dn-info-bg, #E9F6FD);
+  --cyan-100: var(--dn-info-bg, #D3ECFA);
+  --gold-d: var(--dn-zloto-700, #9A7B00);
+  --bg: var(--dn-tlo, #EEF1F6);
+  --surface-2: var(--dn-powierzchnia-2, #F7F8FB);
+  --subtle: var(--dn-hover, #ECEFF5);
+  --line: var(--dn-obrys, #E5E9F0);
+  --line-2: var(--dn-obrys-mocny, #D8DEE9);
+  --tx: var(--dn-tekst, #222B3B);
+  --tx2: var(--dn-tekst-2, #5A6883);
+  --tx3: var(--dn-tekst-3, #95A1B6);
+  --green: var(--dn-sukces-fg, #2e9e6a);
+  --ring: 0 0 0 3px var(--dn-focus-cień, rgba(26,180,234,.18));
+  --sh1: var(--dn-cien-1, 0 1px 3px rgba(22,33,62,.06));
+  --sh2: var(--dn-cien-3, 0 10px 30px rgba(20,30,50,.12));
+  --div: var(--dn-obrys, #E2E6EF);
+  --hair: var(--dn-obrys-subtelny, #ECEFF5);
+  --chrome: var(--dn-powierzchnia-2, #E6EAF2);
+  /* lewy pasek (rail) — zawsze ciemny granat; akcent aktywny: złoto marki */
+  --rail-bg: var(--dn-granat-800, #0E1A2E);
+  --rail-fg: var(--dn-granat-200, #C8D4E8);
+  --rail-fg-h: var(--dn-szary-0, #FFFFFF);
+  --rail-active-bg: rgba(201, 162, 75, 0.22); /* przezroczyste złoto na granacie */
+  --rail-active-fg: var(--dn-szary-0, #FFFFFF);
+  --rail-active-ic: var(--dn-zloto-400, #33C2F4);
+  --rail-line: var(--dn-granat-700, #1B2A45);
+}
+
+/* ==================================================================== *
+ * MOTYW CIEMNY powłoki .dm — nadpisuje blok .dm[data-theme=dark]        *
+ * z dm-shell.css (ta sama specyficzność, wygrana kolejnością).          *
+ * Wartości semantyczne tokenów rozstrzyga data-theme na <html>,         *
+ * synchronizowany z motywem powłoki w MailApp.tsx.                      *
+ * ==================================================================== */
+.dm[data-theme=dark] {
+  --bg: var(--dn-tlo, #0A1120);
+  --surface: var(--dn-powierzchnia, #131C2E);
+  --surface-2: var(--dn-powierzchnia-2, #0F1828);
+  --subtle: var(--dn-hover, #1A2540);
+  --hover: var(--dn-hover, #1A2740);
+  --line: var(--dn-obrys, #243149);
+  --line-2: var(--dn-obrys-mocny, #2D3C58);
+  --tx: var(--dn-tekst, #E9F0FA);
+  --tx2: var(--dn-tekst-2, #9FB0CC);
+  --tx3: var(--dn-tekst-3, #6B7E9C);
+  --cyan-50: var(--dn-info-bg, rgba(26, 180, 234, 0.12));
+  --cyan-100: var(--dn-info-bg, rgba(26, 180, 234, 0.18));
+  --div: var(--dn-obrys, #243149);
+  --hair: var(--dn-obrys-subtelny, #1E2A40);
+  --chrome: var(--dn-powierzchnia-2, #0C1626);
+  --rail-bg: var(--dn-granat-900, #070E1A);
+  --rail-fg: var(--dn-granat-200, #BCC9DF);
+  --rail-line: var(--dn-granat-700, #16223A);
+  --rail-active-ic: var(--dn-zloto-400, #33C2F4);
+}

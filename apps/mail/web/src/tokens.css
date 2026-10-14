@@ -1,0 +1,253 @@
+/* ============================================================================
+   DANACO — SYSTEM PROJEKTOWY · TOKENY (design tokens)
+   Jedna warstwa wizualna dla: Danaco Hub · Danaco Mail · Danaco Lynx (+ mobile)
+   Marka: GRANAT + ZŁOTO — elegancko, „kancelaryjnie-nowocześnie”.
+   ----------------------------------------------------------------------------
+   Struktura:
+     1. Tokeny PRYMITYWNE (:root)  — surowa paleta, skale, wartości bazowe.
+     2. Tokeny SEMANTYCZNE (:root = motyw JASNY, [data-theme="dark"] = CIEMNY).
+   Wszystkie pary tekst/tło spełniają WCAG 2.1 AA (wyliczenia w PRZEWODNIK-MARKI.md).
+   Nie edytuj wartości prymitywnych bez ponownej walidacji kontrastu.
+   ============================================================================ */
+
+:root {
+  /* ------------------------------------------------------------------ *
+   * 1. TOKENY PRYMITYWNE — surowa paleta marki                          *
+   * ------------------------------------------------------------------ */
+
+  /* --- GRANAT (kolor marki, dominujący) --- */
+  --dn-granat-900: #0B1120;   /* najgłębszy — tło aplikacji w trybie ciemnym */
+  --dn-granat-800: #10192E;
+  --dn-granat-700: #16223C;   /* powierzchnia w trybie ciemnym */
+  --dn-granat-600: #1E2E4E;
+  --dn-granat-500: #26395C;   /* akcent granatowy / obrys aktywny (ciemny) */
+  --dn-granat-400: #3A4E78;
+  --dn-granat-300: #5C6F98;
+  --dn-granat-200: #9BA9C6;
+  --dn-granat-100: #D7DEEB;
+  --dn-granat-marka: #1A2A4A; /* wypełnienie przycisku/paska głównego (jasny motyw) */
+
+  /* --- ZŁOTO (akcent marki, sygnaturowy) --- */
+  --dn-zloto-700: #8A6D2E;    /* złoty TEKST na jasnym tle (AA) */
+  --dn-zloto-600: #A6812F;
+  --dn-zloto-500: #C9A24B;    /* złoto bazowe — sygnatura Danaco */
+  --dn-zloto-400: #D9B968;    /* złoto na ciemnym tle */
+  --dn-zloto-300: #E6C67A;    /* złoto jasne */
+  --dn-zloto-100: #F5ECD4;    /* tint / podświetlenie */
+  --dn-zloto-ghost: #FBF7EC;  /* delikatne tło złote (jasny motyw) */
+
+  /* --- SZAROŚCI (chłodne, z domieszką granatu) --- */
+  --dn-szary-0:   #FFFFFF;
+  --dn-szary-50:  #F7F8FA;
+  --dn-szary-100: #EEF1F6;
+  --dn-szary-200: #E2E6EE;
+  --dn-szary-300: #CBD2DF;
+  --dn-szary-400: #9AA6BF;
+  --dn-szary-500: #6E7A93;
+  --dn-szary-600: #4C566B;
+  --dn-szary-700: #333B4D;
+  --dn-szary-800: #1F2534;
+  --dn-szary-900: #12161F;
+
+  /* --- STATUSY (warianty: -txt tekst na jasnym, baza, -dk na ciemnym) --- */
+  --dn-sukces-txt: #1F7A50;  --dn-sukces: #2E9E6A;  --dn-sukces-dk: #4CAF7D;
+  --dn-ostrz-txt:  #8A6212;  --dn-ostrz:  #C68A1E;  --dn-ostrz-dk:  #E0A63C;
+  --dn-blad-txt:   #B23A34;  --dn-blad:   #C0453F;  --dn-blad-dk:   #E06A66;
+  --dn-info-txt:   #2E5C94;  --dn-info:   #3B6FB0;  --dn-info-dk:   #5B9BD8;
+
+  /* ------------------------------------------------------------------ *
+   * TYPOGRAFIA                                                          *
+   * ------------------------------------------------------------------ */
+  --dn-ff-bazowa: 'Inter','Segoe UI',system-ui,-apple-system,'Ubuntu',sans-serif;
+  --dn-ff-naglowek: 'Cormorant Garamond',Georgia,'Times New Roman',serif; /* kancelaryjny akcent */
+  --dn-ff-mono: 'JetBrains Mono','Consolas','SF Mono',monospace;
+
+  --dn-fs-xs:  11px;
+  --dn-fs-sm:  12px;
+  --dn-fs-base:14px;   /* podstawa interfejsu */
+  --dn-fs-md:  15px;
+  --dn-fs-lg:  17px;
+  --dn-fs-xl:  21px;
+  --dn-fs-2xl: 26px;
+  --dn-fs-3xl: 34px;
+  --dn-fs-display: 44px;
+
+  --dn-fw-normal: 400;
+  --dn-fw-medium: 500;
+  --dn-fw-semibold: 600;
+  --dn-fw-bold: 700;
+  --dn-fw-heavy: 800;
+
+  --dn-lh-ciasny: 1.25;
+  --dn-lh-bazowy: 1.5;
+  --dn-lh-luzny: 1.65;
+  --dn-ls-nagl: 0.01em;
+  --dn-ls-caps: 0.12em;   /* wersaliki / etykiety */
+
+  /* ------------------------------------------------------------------ *
+   * ODSTĘPY (skala 4px)                                                 *
+   * ------------------------------------------------------------------ */
+  --dn-od-0: 0;
+  --dn-od-1: 4px;
+  --dn-od-2: 8px;
+  --dn-od-3: 12px;
+  --dn-od-4: 16px;
+  --dn-od-5: 20px;
+  --dn-od-6: 24px;
+  --dn-od-8: 32px;
+  --dn-od-10: 40px;
+  --dn-od-12: 48px;
+  --dn-od-16: 64px;
+
+  /* ------------------------------------------------------------------ *
+   * PROMIENIE                                                           *
+   * ------------------------------------------------------------------ */
+  --dn-r-xs: 4px;
+  --dn-r-sm: 8px;
+  --dn-r-md: 10px;
+  --dn-r-lg: 14px;
+  --dn-r-xl: 20px;
+  --dn-r-pill: 999px;
+
+  /* ------------------------------------------------------------------ *
+   * RUCH / KRZYWE                                                       *
+   * ------------------------------------------------------------------ */
+  --dn-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --dn-czas-1: 0.12s;
+  --dn-czas-2: 0.18s;
+  --dn-czas-3: 0.24s;
+
+  /* Szerokości pomocnicze (spójne z produktami) */
+  --dn-topbar-h: 56px;
+}
+
+/* ==================================================================== *
+ * 2. TOKENY SEMANTYCZNE — MOTYW JASNY (domyślny)                        *
+ * ==================================================================== */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* Tła i powierzchnie */
+  --dn-tlo:          var(--dn-szary-50);
+  --dn-powierzchnia: var(--dn-szary-0);
+  --dn-powierzchnia-2: var(--dn-szary-100);
+  --dn-panel:        var(--dn-szary-0);
+  --dn-hover:        var(--dn-szary-100);
+  --dn-nakladka:     rgba(11, 17, 32, 0.42);   /* tło modala */
+
+  /* Obrysy */
+  --dn-obrys:        var(--dn-szary-200);
+  --dn-obrys-subtelny: var(--dn-szary-100);
+  --dn-obrys-mocny:  var(--dn-szary-300);
+
+  /* Tekst */
+  --dn-tekst:    var(--dn-szary-900);
+  --dn-tekst-2:  var(--dn-szary-600);
+  --dn-tekst-3:  var(--dn-szary-500);   /* muted — tekst duży / drugorzędny */
+  --dn-tekst-inv:#FFFFFF;
+
+  /* Marka / akcenty */
+  --dn-marka:        var(--dn-granat-marka); /* granat — wypełnienia główne */
+  --dn-marka-hover:  var(--dn-granat-600);
+  --dn-akcent:       var(--dn-zloto-500);    /* złoto — akcent sygnaturowy */
+  --dn-akcent-txt:   var(--dn-zloto-700);    /* złoto jako TEKST/ikona na jasnym */
+  --dn-akcent-tlo:   var(--dn-zloto-ghost);  /* delikatne tło złote */
+  --dn-akcent-obrys: var(--dn-zloto-300);
+  --dn-focus:        var(--dn-zloto-500);    /* pierścień fokusa */
+  --dn-focus-cień:   rgba(201, 162, 75, 0.35);
+
+  /* Statusy semantyczne */
+  --dn-sukces-fg: var(--dn-sukces-txt); --dn-sukces-bg: #E7F4EE; --dn-sukces-br: #B9E0CE;
+  --dn-ostrz-fg:  var(--dn-ostrz-txt);  --dn-ostrz-bg:  #FBF1DA; --dn-ostrz-br:  #ECD8A6;
+  --dn-blad-fg:   var(--dn-blad-txt);   --dn-blad-bg:   #FBECEB; --dn-blad-br:   #F0C9C6;
+  --dn-info-fg:   var(--dn-info-txt);   --dn-info-bg:   #E9F1FA; --dn-info-br:   #C6DBF0;
+
+  /* Cienie */
+  --dn-cien-1: 0 1px 2px rgba(18, 22, 31, 0.05);
+  --dn-cien-2: 0 2px 8px rgba(18, 22, 31, 0.06), 0 1px 2px rgba(18, 22, 31, 0.04);
+  --dn-cien-3: 0 8px 24px rgba(18, 22, 31, 0.10);
+  --dn-cien-lg: 0 20px 48px rgba(18, 22, 31, 0.16);
+  --dn-cien-zloto: 0 4px 18px rgba(201, 162, 75, 0.22);
+}
+
+/* ==================================================================== *
+ * TOKENY SEMANTYCZNE — MOTYW CIEMNY                                     *
+ * ==================================================================== */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --dn-tlo:          var(--dn-granat-900);
+  --dn-powierzchnia: var(--dn-granat-700);
+  --dn-powierzchnia-2: var(--dn-granat-800);
+  --dn-panel:        var(--dn-granat-700);
+  --dn-hover:        rgba(255, 255, 255, 0.06);
+  --dn-nakladka:     rgba(3, 6, 14, 0.62);
+
+  --dn-obrys:        var(--dn-granat-500);
+  --dn-obrys-subtelny: var(--dn-granat-600);
+  --dn-obrys-mocny:  var(--dn-granat-400);
+
+  --dn-tekst:    #E8EDF7;
+  --dn-tekst-2:  var(--dn-szary-400);
+  --dn-tekst-3:  #6B7E9C;
+  --dn-tekst-inv:#0B1120;
+
+  --dn-marka:        var(--dn-granat-500);   /* na ciemnym granat jaśnieje */
+  --dn-marka-hover:  var(--dn-granat-400);
+  --dn-akcent:       var(--dn-zloto-400);
+  --dn-akcent-txt:   var(--dn-zloto-300);    /* złoto jako tekst/ikona na ciemnym */
+  --dn-akcent-tlo:   rgba(201, 162, 75, 0.12);
+  --dn-akcent-obrys: var(--dn-zloto-600);
+  --dn-focus:        var(--dn-zloto-400);
+  --dn-focus-cień:   rgba(217, 185, 104, 0.40);
+
+  --dn-sukces-fg: var(--dn-sukces-dk); --dn-sukces-bg: rgba(76,175,125,0.14); --dn-sukces-br: rgba(76,175,125,0.34);
+  --dn-ostrz-fg:  var(--dn-ostrz-dk);  --dn-ostrz-bg:  rgba(224,166,60,0.14); --dn-ostrz-br:  rgba(224,166,60,0.34);
+  --dn-blad-fg:   var(--dn-blad-dk);   --dn-blad-bg:   rgba(224,106,102,0.14); --dn-blad-br:  rgba(224,106,102,0.34);
+  --dn-info-fg:   var(--dn-info-dk);   --dn-info-bg:   rgba(91,155,216,0.14); --dn-info-br:  rgba(91,155,216,0.34);
+
+  --dn-cien-1: 0 1px 2px rgba(0, 0, 0, 0.30);
+  --dn-cien-2: 0 3px 10px rgba(0, 0, 0, 0.38);
+  --dn-cien-3: 0 10px 30px rgba(0, 0, 0, 0.48);
+  --dn-cien-lg: 0 24px 60px rgba(0, 0, 0, 0.60);
+  --dn-cien-zloto: 0 4px 20px rgba(217, 185, 104, 0.18);
+}
+
+/* Wsparcie preferencji systemowej, gdy brak jawnego data-theme.
+   (Jawny atrybut data-theme na <html> zawsze ma pierwszeństwo.) */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --dn-tlo: var(--dn-granat-900);
+    --dn-powierzchnia: var(--dn-granat-700);
+    --dn-powierzchnia-2: var(--dn-granat-800);
+    --dn-panel: var(--dn-granat-700);
+    --dn-hover: rgba(255,255,255,0.06);
+    --dn-nakladka: rgba(3,6,14,0.62);
+    --dn-obrys: var(--dn-granat-500);
+    --dn-obrys-subtelny: var(--dn-granat-600);
+    --dn-obrys-mocny: var(--dn-granat-400);
+    --dn-tekst: #E8EDF7;
+    --dn-tekst-2: var(--dn-szary-400);
+    --dn-tekst-3: #6B7E9C;
+    --dn-tekst-inv: #0B1120;
+    --dn-marka: var(--dn-granat-500);
+    --dn-marka-hover: var(--dn-granat-400);
+    --dn-akcent: var(--dn-zloto-400);
+    --dn-akcent-txt: var(--dn-zloto-300);
+    --dn-akcent-tlo: rgba(201,162,75,0.12);
+    --dn-akcent-obrys: var(--dn-zloto-600);
+    --dn-focus: var(--dn-zloto-400);
+    --dn-focus-cień: rgba(217,185,104,0.40);
+    --dn-sukces-fg: var(--dn-sukces-dk); --dn-sukces-bg: rgba(76,175,125,0.14); --dn-sukces-br: rgba(76,175,125,0.34);
+    --dn-ostrz-fg: var(--dn-ostrz-dk); --dn-ostrz-bg: rgba(224,166,60,0.14); --dn-ostrz-br: rgba(224,166,60,0.34);
+    --dn-blad-fg: var(--dn-blad-dk); --dn-blad-bg: rgba(224,106,102,0.14); --dn-blad-br: rgba(224,106,102,0.34);
+    --dn-info-fg: var(--dn-info-dk); --dn-info-bg: rgba(91,155,216,0.14); --dn-info-br: rgba(91,155,216,0.34);
+    --dn-cien-1: 0 1px 2px rgba(0,0,0,0.30);
+    --dn-cien-2: 0 3px 10px rgba(0,0,0,0.38);
+    --dn-cien-3: 0 10px 30px rgba(0,0,0,0.48);
+    --dn-cien-lg: 0 24px 60px rgba(0,0,0,0.60);
+    --dn-cien-zloto: 0 4px 20px rgba(217,185,104,0.18);
+  }
+}
