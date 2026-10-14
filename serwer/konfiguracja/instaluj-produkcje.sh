@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # ══════════════════════════════════════════════════════════════════
 # Danaco Hotmail — instalacja produkcyjna (WYMAGA ROOTA)
-# Uruchomić na danaco-system:  sudo bash instaluj-produkcje.sh
+# HISTORYCZNE (instalacja na danaco-system). Na danaco-server jednostka jest już zainstalowana
+# (/etc/systemd/system/danaco-hotmail.service + .d/); skrypt zostaje jako zapis procedury.
 # e-Administrator nie ma sudo na danaco-system (no-new-privileges),
 # dlatego ten krok wykonuje Operator albo trzeba nadać e-Adminowi sudo.
 # ══════════════════════════════════════════════════════════════════
@@ -12,7 +13,7 @@ pkill -x stalwart 2>/dev/null || true
 sleep 2
 
 echo "[2/5] Instaluję unit systemd..."
-install -m 644 /srv/danaco/danaco-mail/serwer/konfiguracja/danaco-hotmail.service \
+install -m 644 /danaco-server/danaco-mail/server/app/konfiguracja/danaco-hotmail.service \
   /etc/systemd/system/danaco-hotmail.service
 systemctl daemon-reload
 systemctl enable danaco-hotmail.service

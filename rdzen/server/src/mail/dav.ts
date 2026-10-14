@@ -22,12 +22,13 @@ export interface CardContact {
 }
 
 // ---------- adres serwera DAV ----------
-// Stalwart (danaco-hotmail) słucha HTTP wyłącznie w sieci WireGuard (10.66.0.1:2580);
+// Stalwart (danaco-hotmail) słucha HTTP wyłącznie w sieci WireGuard (127.0.0.1:2580);
 // nazwę publiczną mapujemy na WG jak w sieve.ts. Inne serwery (np. OVH / ssl0.ovh.net)
 // nie udostępniają DAV w Danaco Mail — zwracamy czytelny komunikat zamiast prób łączenia.
+// mail.danaco-core.pl to ten sam serwer Stalwart (ten sam adres i certyfikat) — DAV także przez 127.0.0.1:2580 (audyt 2026-10-07).
 function davOrigin(a: Account): string {
   const h = (a.imap_host || '').toLowerCase()
-  if (h === 'mail.danaco-group.pl' || h === 'localhost' || h === '127.0.0.1') return 'http://10.66.0.1:2580'
+  if (h === 'mail.danaco-group.pl' || h === 'mail.danaco-core.pl' || h === 'localhost' || h === '127.0.0.1') return 'http://127.0.0.1:2580'
   throw new Error(`Serwer poczty „${a.imap_host}" nie udostępnia kalendarza i kontaktów (CalDAV/CardDAV) w Danaco Mail. Funkcja jest dostępna dla kont na serwerze danaco-group.pl.`)
 }
 

@@ -12,15 +12,15 @@
     "@simplewebauthn/server": "^13.1.0",
     "better-sqlite3": "^11.8.1",
     "cookie-parser": "^1.4.7",
-    "express": "^4.21.2",
-    "express-rate-limit": "^7.5.0",
+    "express": "^4.22.3",
+    "express-rate-limit": "^7.5.1",
     "helmet": "^8.0.0",
-    "imapflow": "^1.0.171",
-    "mailparser": "^3.7.2",
-    "nodemailer": "^6.10.0",
+    "imapflow": "^1.7.8",
+    "mailparser": "^3.9.36",
+    "nodemailer": "^10.0.15",
     "tsx": "^4.19.2",
-    "zod": "^3.24.1",
-    "ws": "^8.21.1"
+    "ws": "^8.21.1",
+    "zod": "^3.24.1"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^7.6.12",
@@ -29,7 +29,27 @@
     "@types/mailparser": "^3.4.5",
     "@types/node": "^22.13.0",
     "@types/nodemailer": "^6.4.17",
-    "typescript": "^5.7.3",
-    "@types/ws": "^8.18.1"
+    "@types/ws": "^8.18.1",
+    "typescript": "^5.7.3"
+  },
+  "pnpm": {
+    "overrides": {
+      "proxy-addr": "^2.0.8",
+      "ip-address": "^10.3.1",
+      "linkify-it": "^5.0.2",
+      "deepmerge-ts": "^8.0.0",
+      "nodemailer": "^10.0.15"
+    },
+    "onlyBuiltDependencies": [
+      "better-sqlite3",
+      "esbuild"
+    ]
+  },
+  "overrides": {
+    "proxy-addr": "^2.0.8",
+    "ip-address": "^10.3.1",
+    "linkify-it": "^5.0.2",
+    "deepmerge-ts": "^8.0.0",
+    "nodemailer": "^10.0.15"
   }
 }

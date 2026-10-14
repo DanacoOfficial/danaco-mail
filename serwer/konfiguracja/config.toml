@@ -2,7 +2,8 @@
 # Danaco Hotmail - konfiguracja serwera pocztowego (Stalwart 0.16)
 # Etap: BUDOWA - porty nieuprzywilejowane; produkcyjne (25/465/587/993)
 # po instalacji unita systemd z AmbientCapabilities=CAP_NET_BIND_SERVICE.
-# Kopia zapasowa przed kazda zmiana -> /srv/danaco/danaco-mail/serwer/_backups/
+# HISTORYCZNE: Stalwart 0.16 na danaco-server NIE czyta tego pliku (uruchomienie: --config datastore.json,
+# konfiguracja w rejestrze). Plik zostaje jako zapis etapu budowy; ścieżki uaktualnione po przeprowadzce.
 # ==================================================================
 
 [server]
@@ -43,7 +44,7 @@ directory = "internal"
 
 [store.rocksdb]
 type = "rocksdb"
-path = "/srv/danaco/danaco-mail/serwer/dane/rocksdb"
+path = "/danaco-server/danaco-mail/server/data/rocksdb"
 compression = "lz4"
 
 [directory.internal]
@@ -53,7 +54,7 @@ store = "rocksdb"
 [tracer.dziennik]
 type = "log"
 level = "info"
-path = "/srv/danaco/danaco-mail/serwer/dziennik"
+path = "/danaco-server/danaco-mail/server/logs"
 prefix = "stalwart.log"
 rotate = "daily"
 ansi = false
@@ -61,4 +62,4 @@ enable = true
 
 [authentication.fallback-admin]
 user = "admin"
-secret = "***USUNIETO-P11***"
+secret = "%{file:/etc/danaco/secrets/danaco-mail/hotmail/admin.haslo}%"   # weryfikacja r1 2026-10-07: hasło jawne usunięte, wartość w pliku 600

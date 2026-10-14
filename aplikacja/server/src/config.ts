@@ -40,6 +40,8 @@ export const config = {
   env: process.env.NODE_ENV || 'development',
   isProd: (process.env.NODE_ENV || 'development') === 'production',
   port: parseInt(process.env.PORT || '8090', 10),
+  // Fala 2 (2026-10-07): nasluch tylko lokalnie - usluga stoi za Caddy. HOST nadpisuje.
+  host: process.env.HOST || '127.0.0.1',
   appOrigin: process.env.APP_ORIGIN || 'http://localhost:5173',
   rpID: process.env.RP_ID || 'localhost',
   rpName: process.env.RP_NAME || 'Danaco Mail',

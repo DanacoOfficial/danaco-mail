@@ -41,4 +41,4 @@ if (fs.existsSync(webDist)) {
 
 app.use((req, res) => { if (!res.headersSent) res.status(404).json({ error: 'not_found', path: req.path }) })
 
-app.listen(config.port, () => console.log(`[danaco-mail] listening on :${config.port} env=${config.env} origin=${config.appOrigin} rpID=${config.rpID}`))
+app.listen(config.port, config.host, () => console.log(`[danaco-mail] listening on ${config.host}:${config.port} env=${config.env} origin=${config.appOrigin} rpID=${config.rpID}`))

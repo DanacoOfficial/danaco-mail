@@ -2,6 +2,10 @@
 # Danaco Mail — deploy/aktualizacja na VPS. Uruchamiać z katalogu danaco-mail/.
 # Wymaga: zmiennej SSH_KEY (ścieżka do klucza), serwer ubuntu@162.19.226.145.
 set -euo pipefail
+# HISTORYCZNE (weryfikacja audytu 2026-10-07): skrypt wdrażał na dawny VPS 162.19.226.145 do /opt/danaco-mail.
+# Po przeprowadzce produkcja działa na danaco-server w /danaco-server/danaco-projects/danaco-mail/environments/production/app/{aplikacja,rdzen}
+# (usługi danaco-mail i danaco-core-mail, jednostki w /etc/systemd/system). Skrypt zatrzymuje się, by nie wdrożyć w martwe miejsce.
+echo "deploy.sh jest historyczny (dawny VPS, /opt/danaco-mail) — nie używać; patrz komentarz w pliku." >&2; exit 1
 HOST="${HOST:-ubuntu@162.19.226.145}"
 SSH_KEY="${SSH_KEY:-$HOME/.ssh/danaco_vps}"
 SSH="ssh -i $SSH_KEY -o StrictHostKeyChecking=accept-new"

@@ -25,11 +25,11 @@ export interface SieveRule {
 export interface SieveFilters { enabled: boolean; rules: SieveRule[]; hasScript: boolean; activeScript: string | null }
 
 // ---------- adres serwera ManageSieve ----------
-// Stalwart (danaco-hotmail) jest osiągalny z danaco-data wyłącznie przez WireGuard (10.66.0.1);
+// Stalwart (danaco-hotmail) jest osiągalny z danaco-data wyłącznie przez WireGuard (127.0.0.1);
 // na publicznym adresie port 4190 jest zamknięty firewallem, dlatego mapujemy nazwę na WG.
 function sieveHost(a: Account): string {
   const h = (a.imap_host || '').toLowerCase()
-  if (h === 'mail.danaco-group.pl' || h === 'localhost' || h === '127.0.0.1') return '10.66.0.1'
+  if (h === 'mail.danaco-group.pl' || h === 'mail.danaco-core.pl' || h === 'localhost' || h === '127.0.0.1') return '127.0.0.1'
   return h
 }
 const isPrivate = (h: string) => /^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h)

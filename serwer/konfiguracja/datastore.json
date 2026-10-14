@@ -1,1 +1,1 @@
-{"@type":"RocksDb","path":"/srv/danaco/danaco-mail/serwer/dane/rocksdb","blobSize":16834,"bufferSize":134217728,"poolWorkers":null}
+{"@type":"RocksDb","path":"/danaco-server/danaco-mail/server/data/rocksdb","blobSize":16834,"bufferSize":134217728,"poolWorkers":null}

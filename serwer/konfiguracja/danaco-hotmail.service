@@ -1,3 +1,5 @@
+# Kopia jednostki z danaco-server (/etc/systemd/system/danaco-hotmail.service, audyt 2026-10-07).
+# Uzupełnienia w .d/: 10-konto.conf (User=admin, Group=danaco-projekty, HOME), 10-unbound.conf, danaco-server-uklad.conf.
 [Unit]
 Description=Danaco Hotmail — serwer pocztowy (Stalwart) · Danaco Group
 After=network-online.target
@@ -7,8 +9,9 @@ Wants=network-online.target
 Type=simple
 User=ubuntu
 Group=ubuntu
-WorkingDirectory=/opt/danaco/hotmail
-ExecStart=/opt/danaco/hotmail/serwer/stalwart --config /opt/danaco/hotmail/konfiguracja/datastore.json
+WorkingDirectory=/danaco-server/danaco-mail/server
+ExecStart=/danaco-server/danaco-mail/server/app/stalwart --config /danaco-server/danaco-mail/server/app/konfiguracja/datastore.json
+SuccessExitStatus=143 SIGTERM
 Restart=always
 RestartSec=3
 # Porty uprzywilejowane (25/465/587/993) bez roota:
@@ -19,7 +22,7 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=full
 ProtectHome=read-only
-ReadWritePaths=/opt/danaco/hotmail
+ReadWritePaths=/danaco-server/danaco-mail/server
 LimitNOFILE=65536
 
 [Install]
