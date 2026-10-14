@@ -1,0 +1,47 @@
+#!/bin/bash
+# deploy/steps/check ETAP KATALOG_WYDANIA — kontrola etapu (P11 grupa B). Kod 0: etap działa z tego wydania.
+# staging (S-3 wariant B: bez stałej usługi staging): deploy/steps/smoke na drzewie wydania (składnia, start próbny
+#   na porcie tymczasowym, jeśli projekt go ma) — kod ze smoke decyduje.
+# production: (1) każda jednostka z UNITS_production z typem innym niż oneshot jest active, a jej proces główny ma katalog
+#   roboczy albo plik wykonywalny wewnątrz TEGO wydania (dowód, że nie działa stara kopia); (2) HEALTH_URL_production
+#   zwraca kod z HEALTH_CODES_production (domyślnie 2xx/3xx); (3) SITE_URL_production — 2xx/3xx/401.
+# Krok działa z konta wywołującego (SUDO_USER); /proc/<pid>/cwd cudzych procesów czyta przez sudo -n.
+set -euo pipefail
+ETAP=$1 WYDANIE=$2
+conf() { sed -n "s/^$1=//p" "$WYDANIE/deploy/release.conf"; }
+if [ "$ETAP" = staging ]; then
+	if [ -x "$WYDANIE/deploy/steps/smoke" ]; then exec "$WYDANIE/deploy/steps/smoke" "$WYDANIE"; fi
+	echo "check staging: brak deploy/steps/smoke — wydanie zbudowane, bez kontroli działania"; exit 0
+fi
+PRAWDZIWE=$(readlink -f "$WYDANIE")
+for j in $(conf "UNITS_$ETAP"); do
+	[ "$(systemctl show -p Type --value "$j")" = oneshot ] && continue
+	systemctl is-active --quiet "$j" || { echo "check $ETAP: $j nie jest active" >&2; exit 1; }
+	pid=$(systemctl show -p MainPID --value "$j")
+	[ "${pid:-0}" != 0 ] || { echo "check $ETAP: $j bez procesu głównego" >&2; exit 1; }
+	cwd=$(sudo -n readlink -f "/proc/$pid/cwd" 2>/dev/null || true)
+	exe=$(sudo -n cat "/proc/$pid/cmdline" 2>/dev/null | tr '\0' ' ' || true)
+	case "$cwd/ $exe" in
+		*"$PRAWDZIWE/"*) echo "check $ETAP: $j (pid $pid) działa z wydania $(basename "$PRAWDZIWE")" ;;
+		*) echo "check $ETAP: $j (pid $pid) nie działa z wydania $PRAWDZIWE (cwd: ${cwd:-?})" >&2; exit 1 ;;
+	esac
+done
+ADRES=$(conf "HEALTH_URL_$ETAP")
+KODY=$(conf "HEALTH_CODES_$ETAP"); KODY=${KODY:-2?? 3??}
+if [ -n "$ADRES" ]; then
+	kod=000
+	for _ in $(seq 20); do
+		kod=$(curl -sk -o /dev/null -w '%{http_code}' --max-time 10 "$ADRES" || true)
+		for wz in $KODY; do
+			# shellcheck disable=SC2254
+			case "$kod" in $wz) echo "check $ETAP: $ADRES → $kod"; ADRES=; break 2 ;; esac
+		done
+		sleep 3
+	done
+	[ -z "$ADRES" ] || { echo "check $ETAP: $ADRES → $kod (oczekiwane: $KODY)" >&2; exit 1; }
+fi
+STRONA=$(conf "SITE_URL_$ETAP")
+if [ -n "$STRONA" ]; then
+	kod=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$STRONA" || true)
+	case "$kod" in 2??|3??|401) echo "check $ETAP: $STRONA → $kod" ;; *) echo "check $ETAP: $STRONA → HTTP ${kod:-brak}" >&2; exit 1 ;; esac
+fi

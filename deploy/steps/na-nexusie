@@ -1,0 +1,17 @@
+#!/bin/bash
+# deploy/steps/na-nexusie ŹRÓDŁO WYJŚCIE POLECENIE [ŚCIEŻKA_WYNIKU...] — budowa części wydania na danaco-nexus (P11 grupa B).
+# Programy budujące (pnpm, npm, go) są wyłącznie na danaco-nexus; na danaco-server nic się nie instaluje. Krok wysyła
+# katalog ŹRÓDŁO strumieniem tar przez SSH (konto wywołujące wydanie, alias danaco-nexus), wykonuje POLECENIE w kopii
+# w $TMPDIR nexusa i rozpakowuje wskazane ścieżki (domyślnie całość) do katalogu WYJŚCIE. Po stronie danaco-server bez
+# plików pośrednich i bez kasowania; katalog tymczasowy nexusa usuwa jego `rm` (kosz nexusa).
+# Zależności wyłącznie z zamkniętych plików blokad (pnpm-lock.yaml, package-lock.json, go.sum) — budowa powtarzalna.
+set -euo pipefail
+ZRODLO=$1 WYJSCIE=$2 POLECENIE=$3; shift 3
+WYNIKI=("$@"); [ ${#WYNIKI[@]} -gt 0 ] || WYNIKI=(.)
+[ -d "$ZRODLO" ] || { echo "na-nexusie: brak katalogu $ZRODLO" >&2; exit 1; }
+mkdir -p "$WYJSCIE"
+ZDALNE_WYNIKI=$(printf '%q ' "${WYNIKI[@]}")
+tar -C "$ZRODLO" -czf - . \
+	| ssh -o BatchMode=yes -o ConnectTimeout=15 -T danaco-nexus \
+		"set -euo pipefail; d=\$(mktemp -d \"\${TMPDIR:-/tmp}/danaco-wydanie.XXXXXX\"); trap 'rm -rf \"\$d\"' EXIT; tar -xzf - -C \"\$d\"; cd \"\$d\"; ( $POLECENIE ) >&2; tar -czf - $ZDALNE_WYNIKI" \
+	| tar -xzf - -C "$WYJSCIE"

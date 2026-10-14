@@ -1,0 +1,26 @@
+#!/bin/bash
+# deploy/steps/activate ETAP KATALOG_WYDANIA — aktywacja wydania na etapie (P11 grupa B).
+# Jednostki aplikacji mają źródło w danaco-config (danaco-serwer-config/systemd/server, wdraża danaco-config-deploy) i wskazują
+# kod przez environments/<etap>/current, więc aktywacja nie instaluje jednostek, tylko restartuje te z UNITS_<etap>
+# i czeka, aż będą active. Silnik woła ten krok jako root po przełączeniu current.
+set -euo pipefail
+ETAP=$1 WYDANIE=$2
+JEDNOSTKI=$(sed -n "s/^UNITS_${ETAP}=//p" "$WYDANIE/deploy/release.conf")
+[ -n "$JEDNOSTKI" ] || { echo "activate $ETAP: brak UNITS_$ETAP — bez restartów"; exit 0; }
+[ "$(id -u)" = 0 ] || { echo "activate: restart jednostek wymaga roota (sudo danaco-managed-deploy)" >&2; exit 1; }
+for j in $JEDNOSTKI; do
+	systemctl cat "$j" >/dev/null 2>&1 || { echo "activate: jednostka $j nie jest zainstalowana (danaco-config-deploy)" >&2; exit 1; }
+done
+systemctl daemon-reload
+# Usługi z [Install] włączone; jednostki oneshot uruchamiane timerem tylko sprawdzone (start robi timer).
+for j in $JEDNOSTKI; do
+	typ=$(systemctl show -p Type --value "$j")
+	if [ "$typ" = oneshot ]; then continue; fi
+	systemctl restart "$j"
+done
+for j in $JEDNOSTKI; do
+	[ "$(systemctl show -p Type --value "$j")" = oneshot ] && continue
+	for _ in $(seq 30); do systemctl is-active --quiet "$j" && break; sleep 1; done
+	systemctl is-active --quiet "$j" || { echo "activate: $j nie jest active" >&2; exit 1; }
+done
+echo "activate $ETAP: zrestartowane: $JEDNOSTKI"

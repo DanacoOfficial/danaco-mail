@@ -1,65 +1,60 @@
-# treści spraw klientów — NIGDY do repozytorium
-Katalog spraw procesowych/
-dane-akt-klientow/
-repozytorium-akt/
-repertorium/
-**/akta/
-Pisma/
-magazyn-spraw.json
-*.pdf
-*.docx
-*.doc
+# Wzorzec .gitignore repozytorium projektu w układzie monorepo (plan przebudowy, P11 krok 3; B1 §6, B2 U1).
+# Kopiowany do repositories/danaco-<projekt>/.gitignore; reguły własne projektu dopisuje się na końcu.
 
-# wydania binarne — powstają z kodu
-wydania/
-wydania-publiczne/
-*.AppImage
-*.exe
-*.dmg
-*.deb
-*.rpm
-
-# środowiska i zależności
-.venv/
-.venv-ocr/
-.danaco-venv/
-srodowiska/
+# Zależności i środowiska języków
 node_modules/
+.pnpm-store/
+.venv/
+.venv-*/
+.danaco-venv/
 __pycache__/
 *.pyc
-.next/
-dist/
-build/
+# Katalogi o nazwach ogólnych zakotwiczone w korzeniu (R10 weryfikacji P11): `src/data/`, `design/…/build/` aplikacji
+# bywają kodem. Wyniki budowy, dane i dzienniki programu w podkatalogu dopisuje się jawnie w regułach projektu na końcu,
+# np. `/services/<produkt>/<usługa>/data/`. Kontrola po zmianie: `git ls-files -ci --exclude-standard` = 0.
+/target/
+/vendor/
 
-# sekrety
+# Wyniki budowy (miejsce: build/ projektu, poza repozytorium)
+dist/
+/build/
+/out/
+.next/
+.turbo/
+coverage/
+
+# Dane, dzienniki i wydania (miejsce: environments/ i releases/ projektu)
+/data/
+/logs/
+*.log
+/releases/
+/environments/
+
+# Sekrety (miejsce: /etc/danaco/secrets/danaco-<projekt>/); wzory bez wartości wolno śledzić
 .env
 .env.*
-!.env.wzor
-*.haslo
-*.klucz
-*.key
+!.env.example
+!.env.przyklad
+_backups_env_*
 *.pem
-*.crt
-.sekrety/
-oauth-token
+*.key
+*.p12
+*.pfx
+id_ed25519*
+id_rsa*
 
-# dane, kopie, rusztowanie, sesje modeli
-_*/
-.claude*/
-lustra-repozytoriow/
-*.git/
+# Narzędzia pracy (nie są częścią projektu)
+.claude/worktrees/
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# --- danaco-mail (reguły projektu) ---
+# Klient WWW: w repozytorium tylko zbudowany artefakt (źródła nieodnalezione 14.10.2026) — wyjątek od dist/.
+!/apps/mail/*/web/dist/
+# Dane i certyfikaty klienta TLS serwerów poczty: environments/production/data/mail-{group,core} (BindPaths).
+/apps/mail/*/server/data/
+/apps/mail/*/server/tls/
 *.db
-*.db-*
 *.sqlite*
-*.zst
-*.xz
-*.tar.gz
-*.zip
-dane/
-releases/
-dziennik/
-*.log
-
-# binarka serwera poczty (100 MB, pobierana z wydan Stalwart)
-serwer/serwer/
-dist.bak-*/
