@@ -16,7 +16,7 @@ jednostki), Danaco Official (podgląd staging w `previews/<projekt>`).
 | `release.conf` | etapy (`STAGES`), kontrola (`HEALTH_URL_<etap>`, `HEALTH_CODES_<etap>`), jednostki (`UNITS_<etap>`), `KEEP_RELEASES` | konto projektu | tak |
 | `steps/build` | zawartość wydania z drzewa commita; budowy Node/Go na danaco-nexus (`steps/na-nexusie`), na danaco-server nic się nie instaluje | konto projektu | tak |
 | `steps/smoke` | kontrola staging (S-3 B: bez stałej usługi staging) — składnia, start próbny, jeśli projekt go ma | konto projektu | tak |
-| `steps/activate` | restart jednostek `UNITS_<etap>` (źródła jednostek: `danaco-config`, `danaco-serwer-config/systemd/server`) | konto projektu | tak |
+| `steps/activate` | restart jednostek `UNITS_<etap>` (źródła jednostek: `danaco-config`, `danaco-server-config/systemd/server`) | konto projektu | tak |
 | `steps/check` | staging: `smoke`; production: jednostki active, proces główny z katalogiem roboczym w tym wydaniu, `HEALTH_URL` | konto projektu | tak |
 | `steps/na-nexusie` | budowa części wydania na danaco-nexus strumieniem tar przez SSH (jeśli projekt buduje) | konto projektu | tak |
 
