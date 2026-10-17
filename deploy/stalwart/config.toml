@@ -61,5 +61,5 @@ ansi = false
 enable = true
 
 [authentication.fallback-admin]
-user = "admin"
-secret = "%{file:/etc/danaco/secrets/danaco-mail/hotmail/admin.password}%"   # weryfikacja r1 2026-10-07: hasło jawne usunięte, wartość w pliku 600
+user = "danaco-official"
+secret = "%{file:/etc/danaco/secrets/danaco-mail/hotmail/danaco-official.password}%"   # weryfikacja r1 2026-10-07: hasło jawne usunięte, wartość w pliku 600

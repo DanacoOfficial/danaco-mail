@@ -3,8 +3,8 @@
 import fs from 'node:fs'
 
 const API_URL = (process.env.HOTMAIL_API_URL || 'http://127.0.0.1:2580').replace(/\/+$/, '')
-const ADMIN_USER = process.env.HOTMAIL_ADMIN_USER || 'admin'
-const HASLO_PLIK = process.env.HOTMAIL_ADMIN_HASLO_PLIK || '/danaco-server/danaco-mail/server/app/konfiguracja/admin.haslo'
+const ADMIN_USER = process.env.HOTMAIL_ADMIN_USER || 'danaco-official'
+const HASLO_PLIK = process.env.HOTMAIL_ADMIN_HASLO_PLIK || '/etc/danaco/secrets/danaco-mail/hotmail/danaco-official.password'
 // Rejestr Stalwart używa specjalnego accountId (por. /jmap/session, dokumentacja bootstrap 0.16)
 const REJESTR_KONTO = process.env.HOTMAIL_REGISTRY_ACCOUNT || 'd333333'
 // Operatorzy Danaco Mail z dostępem do Przestrzeni serwerowej (lista e-maili po przecinku)
