@@ -1,0 +1,9 @@
+# Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+# Kopiuje odnowiony przez Caddy certyfikat TLS poczty do Stalwarta (danaco-mail-kvm) i przeładowuje certyfikaty.
+[Unit]
+Description=Danaco Mail — synchronizacja certyfikatów TLS Caddy -> Stalwart
+After=network-online.target incus.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/danaco-mail-certsync

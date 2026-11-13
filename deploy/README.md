@@ -26,6 +26,18 @@ jednostki), Danaco Official (podgląd staging w `previews/<projekt>`).
 - Jednostki aplikacji są instalowane na serwerze danaco-kvm-gra2 poza repozytorium; przepis ich nie instaluje.
 - Sekrety wyłącznie w `/etc/danaco/secrets/<projekt>/` (jednostka: `EnvironmentFile=`), nigdy w wydaniu.
 
+## Produkcja na danaco-kvm-gra2 (stan 2026-11-13)
+- Webmail: `danaco-mail.service` w kontenerze `danaco-mail-kvm` (10.20.8.2:8090), wydania w `/srv/projects/danaco-mail/environments/production/releases/<data>-<sha8>`,
+  `current` → bieżące wydanie, dane (baza SQLite, `secrets.json`, `admin.haslo`) w `…/production/data/mail-group/server`. Za webmailem stoi Caddy bramy (`danaco-api-gateway`).
+- Wdrożenie: `deploy/rollout/run.sh [commit]` (domyślnie `origin/main`) — kopia poprzedniego wydania z `node_modules` (ABI 127, Node 22), nałożenie plików z commita, start próbny
+  na porcie 18090, spójna kopia bazy (`danaco-mail.db.przed-<data>`), przełączenie `current`, restart, kontrola `/health`, powrót przy błędzie; zostają najwyżej 3 wydania.
+  Zmiana zależności wymaga zbudowania `node_modules` pod Node 22 (`pnpm install --frozen-lockfile` z `pnpm-workspace.yaml`; `better-sqlite3` z gotowej paczki dla ABI 127).
+- Certyfikaty TLS poczty: wydaje i odnawia Caddy bramy (`mail.danaco-group.pl`, `mail.danaco-core.pl`; Let's Encrypt). `deploy/certsync/` (skrypt + `danaco-mail-certsync.timer` na hoście,
+  codziennie ok. 03:17) kopiuje nowszy certyfikat do Stalwarta i woła `ReloadTlsCertificates` bez restartu. Polityka MTA-STS (`mta-sts.danaco-group.pl`, tryb `testing`) jest serwowana przez Caddy.
+- Zapora hosta (`/etc/nftables.d/danaco-host.nft`): `danaco-mail-kvm` ma wyjście na 25 (dostarczanie) oraz 465/587/993 (konta zewnętrzne webmaila: Gmail, OVH, Microsoft).
+- Dostęp administracyjny do Stalwarta: `docs/mail/stalwart/admin-recovery.md`.
+- Testy: `pnpm test` (jednostkowe) oraz `pnpm test:e2e` (`E2E_ENV_FILE` ze skrzynkami testowymi; z `E2E_BASE_URL` — test działającej instancji) w `apps/mail/group/server`; wymagany Node 22.
+
 ## Sprzątanie
 Silnik zostawia `KEEP_RELEASES` ostatnich wydań oraz wydania wskazywane przez `current` i cel cofnięcia; resztę przenosi
 do kosza nakładką `rm`.

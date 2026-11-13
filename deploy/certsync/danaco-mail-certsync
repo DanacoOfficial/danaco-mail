@@ -1,0 +1,39 @@
+#!/bin/bash
+# Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official
+# Synchronizacja certyfikatów TLS poczty. Certyfikaty mail.danaco-group.pl i mail.danaco-core.pl wydaje i odnawia
+# automatycznie Caddy bramy (danaco-api-gateway, ACME Let's Encrypt). Skrypt kopiuje nowszy certyfikat do Stalwarta
+# (danaco-mail-kvm, SMTP/IMAP) i przeładowuje certyfikaty bez restartu usługi. Uruchamia go danaco-mail-certsync.timer.
+set -uo pipefail
+GW=danaco-api-gateway
+MAIL=danaco-mail-kvm
+STORE=/var/lib/caddy/.local/share/caddy/certificates/acme-v02.api.letsencrypt.org-directory
+DEST=/srv/data/server/app/konfiguracja/certs
+WORK=$(mktemp -d /run/danaco-mail-certsync.XXXXXX)
+trap 'rm -rf "$WORK"' EXIT
+changed=0
+rc=0
+for n in mail.danaco-group.pl mail.danaco-core.pl; do
+  if ! incus file pull "$GW$STORE/$n/$n.crt" "$WORK/$n.crt" 2>/dev/null || ! incus file pull "$GW$STORE/$n/$n.key" "$WORK/$n.key" 2>/dev/null; then
+    echo "$n: certyfikat Caddy jeszcze nie istnieje - pomijam"; continue
+  fi
+  if ! openssl x509 -in "$WORK/$n.crt" -noout -checkend 604800 >/dev/null; then echo "$n: certyfikat Caddy wygasa w ciagu 7 dni - pomijam"; rc=1; continue; fi
+  if ! openssl x509 -in "$WORK/$n.crt" -noout -ext subjectAltName | grep -q "DNS:$n"; then echo "$n: SAN niezgodny - pomijam"; rc=1; continue; fi
+  a=$(openssl x509 -in "$WORK/$n.crt" -noout -pubkey | openssl sha256)
+  b=$(openssl pkey -in "$WORK/$n.key" -pubout | openssl sha256)
+  if [ "$a" != "$b" ]; then echo "$n: klucz nie pasuje do certyfikatu - pomijam"; rc=1; continue; fi
+  new_end=$(date -d "$(openssl x509 -in "$WORK/$n.crt" -noout -enddate | cut -d= -f2)" +%s)
+  cur_end=$(date -d "$(incus exec $MAIL -- cat "$DEST/$n.crt" </dev/null | openssl x509 -noout -enddate | cut -d= -f2)" +%s 2>/dev/null || echo 0)
+  if [ "$new_end" -le $((cur_end + 86400)) ]; then echo "$n: certyfikat w Stalwarcie jest aktualny"; continue; fi
+  incus file push "$WORK/$n.crt" "$MAIL$DEST/$n.crt.nowy" --uid 1051 --gid 1051 --mode 0640 </dev/null || { rc=1; continue; }
+  incus file push "$WORK/$n.key" "$MAIL$DEST/$n.key.nowy" --uid 1051 --gid 1051 --mode 0640 </dev/null || { rc=1; continue; }
+  incus exec $MAIL -- bash -c "cd $DEST && cat $n.crt > $n.crt.poprzedni && cat $n.key > $n.key.poprzedni && chown stalwart:stalwart $n.crt.poprzedni $n.key.poprzedni && chmod 640 $n.crt.poprzedni $n.key.poprzedni && mv $n.crt.nowy $n.crt && mv $n.key.nowy $n.key" </dev/null || { rc=1; continue; }
+  echo "$n: zainstalowano nowy certyfikat (wazny do $(date -d @$new_end -u +%F))"
+  changed=1
+done
+if [ $changed = 1 ]; then
+  incus exec $MAIL -- node -e "
+const fs=require('fs');const pw=fs.readFileSync('/srv/projects/danaco-mail/environments/production/data/mail-group/server/admin.haslo','utf8').trim();
+fetch('http://127.0.0.1:2580/jmap/',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Basic '+Buffer.from('danaco-official:'+pw).toString('base64')},body:JSON.stringify({using:['urn:ietf:params:jmap:core'],methodCalls:[['x:Action/set',{accountId:'d333333',create:{a:{'@type':'ReloadTlsCertificates'}}},'0']]})}).then(async r=>{const t=await r.text();console.log('ReloadTlsCertificates',r.status,t.slice(0,200));process.exit(r.ok&&!/notCreated/.test(t)?0:1)}).catch(e=>{console.error(e.message);process.exit(1)})
+" </dev/null || rc=1
+fi
+exit $rc
