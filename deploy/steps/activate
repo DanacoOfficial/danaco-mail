@@ -1,5 +1,5 @@
 #!/bin/bash
-# deploy/steps/activate ETAP KATALOG_WYDANIA — aktywacja wydania na etapie (faza przejścia na układ monorepo, grupa B).
+# deploy/steps/activate ETAP KATALOG_WYDANIA — aktywacja wydania na etapie (P11 grupa B).
 # Jednostki aplikacji mają źródło w danaco-config (danaco-server-config/systemd/server, wdraża danaco-config-deploy) i wskazują
 # kod przez environments/<etap>/current, więc aktywacja nie instaluje jednostek, tylko restartuje te z UNITS_<etap>
 # i czeka, aż będą active. Silnik woła ten krok jako root po przełączeniu current.

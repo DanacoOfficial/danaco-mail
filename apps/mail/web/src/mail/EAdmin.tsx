@@ -1,5 +1,5 @@
 // Panel „e-Administrator" — czat operatorski ze wspólną sesją rdzenia
-// danaco-eadmin-core (model „jeden e-Administrator wszędzie": jedna sesja dla Lynx / Mail / mobilnej).
+// danaco-eadmin-core (model M1: jedna sesja dla Lynx / Mail / mobilnej).
 // Rozmowa idzie przez backend Mail (wąskie proxy, token rdzenia nie opuszcza
 // serwera): POST /api/eadmin/polecenie + SSE GET /api/eadmin/strumien.
 // Panel jest montowany WYŁĄCZNIE dla operatorów (bramka /api/eadmin/dostep

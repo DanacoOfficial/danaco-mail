@@ -1,4 +1,4 @@
-// Danaco Mail — grupowanie wiadomości w wątki/konwersacje (etap wyszukiwania i wątków).
+// Danaco Mail — grupowanie wiadomości w wątki/konwersacje (Fala C).
 // Podstawa: nagłówki Message-ID / In-Reply-To / References (union-find po identyfikatorach).
 // Uzupełnienie: osierocone odpowiedzi (temat z prefiksem Re:/Odp:/Fwd, bez pasujących
 // referencji w przeskanowanym zakresie) dołączane są do wątku o tym samym temacie bazowym.
