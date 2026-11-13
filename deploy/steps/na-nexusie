@@ -1,5 +1,5 @@
 #!/bin/bash
-# deploy/steps/na-nexusie ŹRÓDŁO WYJŚCIE POLECENIE [ŚCIEŻKA_WYNIKU...] — budowa części wydania na danaco-nexus (P11 grupa B).
+# deploy/steps/na-nexusie ŹRÓDŁO WYJŚCIE POLECENIE [ŚCIEŻKA_WYNIKU...] — budowa części wydania na danaco-nexus (faza przejścia na układ monorepo, grupa B).
 # Programy budujące (pnpm, npm, go) są wyłącznie na danaco-nexus; na danaco-server nic się nie instaluje. Krok wysyła
 # katalog ŹRÓDŁO strumieniem tar przez SSH (konto wywołujące wydanie, alias danaco-nexus), wykonuje POLECENIE w kopii
 # w $TMPDIR nexusa i rozpakowuje wskazane ścieżki (domyślnie całość) do katalogu WYJŚCIE. Po stronie danaco-server bez

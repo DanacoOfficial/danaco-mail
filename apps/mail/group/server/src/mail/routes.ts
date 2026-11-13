@@ -117,7 +117,7 @@ mailRouter.get('/:accountId/messages', async (req: AuthedRequest, res) => {
     }))
   } catch (e) { ierr(res, e) }
 })
-// Widok wątków/konwersacji — grupowanie po Message-ID / In-Reply-To / References (Fala C)
+// Widok wątków/konwersacji — grupowanie po Message-ID / In-Reply-To / References (etap wyszukiwania i wątków)
 mailRouter.get('/:accountId/threads', async (req: AuthedRequest, res) => {
   const a = need(req, res); if (!a) return
   try {

@@ -1,6 +1,6 @@
 #!/bin/bash
-# deploy/steps/check ETAP KATALOG_WYDANIA — kontrola etapu (P11 grupa B). Kod 0: etap działa z tego wydania.
-# staging (S-3 wariant B: bez stałej usługi staging): deploy/steps/smoke na drzewie wydania (składnia, start próbny
+# deploy/steps/check ETAP KATALOG_WYDANIA — kontrola etapu (faza przejścia na układ monorepo, grupa B). Kod 0: etap działa z tego wydania.
+# staging (wariant bez stałej usługi staging): deploy/steps/smoke na drzewie wydania (składnia, start próbny
 #   na porcie tymczasowym, jeśli projekt go ma) — kod ze smoke decyduje.
 # production: (1) każda jednostka z UNITS_production z typem innym niż oneshot jest active, a jej proces główny ma katalog
 #   roboczy albo plik wykonywalny wewnątrz TEGO wydania (dowód, że nie działa stara kopia); (2) HEALTH_URL_production
