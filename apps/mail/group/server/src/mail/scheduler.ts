@@ -1,6 +1,6 @@
 import { db } from '../db'
 import { getAccount, describeError } from './imap'
-import { sendMail } from './smtp'
+import { sendMail, removeDraft } from './smtp'
 
 export function toOutgoing(d: any) {
   return {
@@ -42,7 +42,9 @@ export async function schedulerTick(now = new Date()): Promise<number> {
           db.prepare("UPDATE scheduled_messages SET status='error', last_error=?, updated_at=? WHERE id=?").run('Konto pocztowe zostało usunięte.', new Date().toISOString(), row.id)
           continue
         }
-        await sendMail(a, toOutgoing(JSON.parse(row.payload)))
+        const payload = JSON.parse(row.payload)
+        await sendMail(a, toOutgoing(payload))
+        if (payload.draftUid) { try { await removeDraft(a, payload.draftUid) } catch { /* szkic mógł już zniknąć */ } }
         db.prepare("UPDATE scheduled_messages SET status='sent', last_error=NULL, updated_at=? WHERE id=?").run(new Date().toISOString(), row.id)
         sent++
       } catch (e: any) {

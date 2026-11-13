@@ -22,7 +22,14 @@ export interface SieveRule {
   conditions: SieveCondition[]
   action: { type: SieveActionType; folder?: string }
 }
-export interface SieveFilters { enabled: boolean; rules: SieveRule[]; hasScript: boolean; activeScript: string | null }
+// Autoresponder („poza biurem") i automatyczne przekazywanie — wykonywane przed regułami; działają tylko, gdy skrypt jest aktywny.
+export interface SieveVacation { enabled: boolean; subject: string; body: string; days: number; addresses?: string[] }
+export interface SieveForward { enabled: boolean; address: string; keepCopy: boolean }
+export interface SieveFilters {
+  enabled: boolean; rules: SieveRule[]; hasScript: boolean; activeScript: string | null
+  vacation: SieveVacation | null; forward: SieveForward | null
+}
+export interface SieveModel { rules: SieveRule[]; vacation: SieveVacation | null; forward: SieveForward | null }
 
 // ---------- adres serwera ManageSieve ----------
 // Stalwart (danaco-hotmail) jest osiągalny z danaco-data wyłącznie przez WireGuard (127.0.0.1);
@@ -209,9 +216,23 @@ function actionToSieve(act: SieveRule['action']): string[] {
     case 'discard': return ['discard;', 'stop;']
   }
 }
-export function rulesToScript(rules: SieveRule[]): string {
+function vacationToSieve(v: SieveVacation): string {
+  const days = Math.min(Math.max(Math.round(v.days) || 7, 1), 30)
+  const addr = (v.addresses || []).filter(a => /^[^\s"@]+@[^\s"@]+$/.test(a)).slice(0, 10)
+  const body = (v.body || '').replace(/\r?\n/g, '\r\n')
+  return `vacation :days ${days} :subject ${quote((v.subject || '').replace(/[\r\n]+/g, ' '))}${addr.length ? ` :addresses [${addr.map(quote).join(', ')}]` : ''} ${quote(body)};`
+}
+export function rulesToScript(rules: SieveRule[], extras: { vacation?: SieveVacation | null; forward?: SieveForward | null } = {}): string {
   const req = new Set<string>()
   const blocks: string[] = []
+  const vac = extras.vacation && extras.vacation.enabled ? extras.vacation : null
+  const fwd = extras.forward && extras.forward.enabled && extras.forward.address ? extras.forward : null
+  if (fwd) {
+    // :copy zachowuje domyślne „keep" i pozwala przejść do reguł; bez kopii przekazujemy i kończymy przetwarzanie.
+    if (fwd.keepCopy) { req.add('copy'); blocks.push(`# Przekazywanie\r\nredirect :copy ${quote(fwd.address)};`) }
+    else blocks.push(`# Przekazywanie (bez kopii)\r\nredirect ${quote(fwd.address)};\r\nstop;`)
+  }
+  if (vac) { req.add('vacation'); blocks.push(`# Autoresponder\r\n${vacationToSieve(vac)}`) }
   for (const r of rules) {
     if (!r.enabled || r.conditions.length === 0) continue
     for (const cnd of r.conditions) if (cnd.field === 'body') req.add('body')
@@ -224,22 +245,23 @@ export function rulesToScript(rules: SieveRule[]): string {
   }
   const lines: string[] = [
     '# Danaco Mail — filtry wygenerowane automatycznie z JSON poniżej. Nie edytuj ręcznie.',
-    JSON_MARKER + JSON.stringify({ v: 1, rules }),
+    JSON_MARKER + JSON.stringify({ v: 2, rules, vacation: extras.vacation || null, forward: extras.forward || null }),
   ]
   if (req.size) lines.push(`require [${Array.from(req).sort().map(x => `"${x}"`).join(', ')}];`)
   lines.push('', ...blocks, '')
   return lines.join('\r\n')
 }
-export function scriptToRules(script: string): SieveRule[] | null {
+export function scriptToModel(script: string): SieveModel | null {
   for (const raw of script.split(/\r?\n/)) {
     if (!raw.startsWith(JSON_MARKER)) continue
     try {
       const j = JSON.parse(raw.slice(JSON_MARKER.length))
-      if (j && Array.isArray(j.rules)) return j.rules as SieveRule[]
+      if (j && Array.isArray(j.rules)) return { rules: j.rules as SieveRule[], vacation: j.vacation || null, forward: j.forward || null }
     } catch { return null }
   }
   return null
 }
+export function scriptToRules(script: string): SieveRule[] | null { return scriptToModel(script)?.rules ?? null }
 
 // ---------- operacje wysokiego poziomu (dla tras REST) ----------
 export async function getFilters(a: Account): Promise<SieveFilters> {
@@ -247,15 +269,23 @@ export async function getFilters(a: Account): Promise<SieveFilters> {
     const scripts = await c.listScripts()
     const ours = scripts.find(s => s.name === SIEVE_SCRIPT_NAME)
     const active = scripts.find(s => s.active)
-    if (!ours) return { enabled: false, rules: [], hasScript: false, activeScript: active ? active.name : null }
-    const rules = scriptToRules(await c.getScript(SIEVE_SCRIPT_NAME))
-    return { enabled: !!ours.active, rules: rules || [], hasScript: true, activeScript: active ? active.name : null }
+    if (!ours) return { enabled: false, rules: [], hasScript: false, activeScript: active ? active.name : null, vacation: null, forward: null }
+    const model = scriptToModel(await c.getScript(SIEVE_SCRIPT_NAME))
+    return { enabled: !!ours.active, rules: model?.rules || [], hasScript: true, activeScript: active ? active.name : null, vacation: model?.vacation || null, forward: model?.forward || null }
   })
 }
-export async function putFilters(a: Account, data: { enabled: boolean; rules: SieveRule[] }): Promise<SieveFilters> {
+// vacation/forward: undefined = zachowaj dotychczasowe ustawienie, null = usuń, obiekt = ustaw.
+export async function putFilters(a: Account, data: { enabled: boolean; rules: SieveRule[]; vacation?: SieveVacation | null; forward?: SieveForward | null }): Promise<SieveFilters> {
   return withSieve(a, async (c) => {
-    await c.putScript(SIEVE_SCRIPT_NAME, rulesToScript(data.rules))
+    let current: SieveModel | null = null
+    if (data.vacation === undefined || data.forward === undefined) {
+      const ours = (await c.listScripts()).find(s => s.name === SIEVE_SCRIPT_NAME)
+      if (ours) current = scriptToModel(await c.getScript(SIEVE_SCRIPT_NAME))
+    }
+    const vacation = data.vacation === undefined ? (current?.vacation || null) : data.vacation
+    const forward = data.forward === undefined ? (current?.forward || null) : data.forward
+    await c.putScript(SIEVE_SCRIPT_NAME, rulesToScript(data.rules, { vacation, forward }))
     await c.setActive(data.enabled ? SIEVE_SCRIPT_NAME : '')
-    return { enabled: data.enabled, rules: data.rules, hasScript: true, activeScript: data.enabled ? SIEVE_SCRIPT_NAME : null }
+    return { enabled: data.enabled, rules: data.rules, hasScript: true, activeScript: data.enabled ? SIEVE_SCRIPT_NAME : null, vacation, forward }
   })
 }

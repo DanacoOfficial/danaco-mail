@@ -74,6 +74,17 @@ export async function saveDraft(a: Account, msg: OutgoingMessage, replaceUid?: n
   })
 }
 
+/** Usuwa szkic o danym UID z folderu szkiców (po wysłaniu wiadomości). Zwraca true, gdy folder istnieje. */
+export async function removeDraft(a: Account, uid: number): Promise<boolean> {
+  return withImap(a, async (c) => {
+    const list = await c.list()
+    const drafts = list.find(f => f.specialUse === '\\Drafts')?.path || list.find(f => /draft|robocz/i.test(f.name))?.path
+    if (!drafts) return false
+    const lock = await c.getMailboxLock(drafts)
+    try { await c.messageDelete(String(uid), { uid: true }); return true } finally { lock.release() }
+  })
+}
+
 async function appendToSent(a: Account, raw: Buffer): Promise<boolean> {
   return withImap(a, async (c) => {
     const list = await c.list()

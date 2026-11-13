@@ -1,12 +1,13 @@
 import { Router } from 'express'
 import { z } from 'zod'
+import rateLimit from 'express-rate-limit'
 import { db } from '../db'
 import { uuid, encryptSecret, decryptSecret } from '../crypto'
 import { authMiddleware, type AuthedRequest } from '../auth/session'
 import { PROVIDER_PRESETS, presetForEmail } from './presets'
 import { getAccount, listFolders, listMessages, getMessage, getAttachment, getInline, setFlag, moveMessage, deleteMessage, testConnection,
   createFolder, renameFolder, deleteFolder, markAllSeen, emptyFolder, bulkFlag, bulkMove, bulkDelete, listThreads, searchAllFolders, dropClient, describeError, type Account } from './imap'
-import { sendMail, saveDraft, verifySmtp } from './smtp'
+import { sendMail, saveDraft, removeDraft, verifySmtp } from './smtp'
 import { startScheduler, toOutgoing } from './scheduler'
 import { assertHostAllowed, HostNotAllowed } from './hostguard'
 import { getFilters, putFilters, type SieveRule } from './sieve'
@@ -58,9 +59,15 @@ const acctSchema = z.object({
   smtpHost: z.string().min(1), smtpPort: z.number().int().positive(), smtpSecure: z.boolean().default(false), smtpStarttls: z.boolean().default(true),
   username: z.string().min(1), password: z.string().min(1), color: z.string().max(20).optional(),
 })
-mailRouter.post('/accounts', async (req: AuthedRequest, res) => {
+// Dodawanie i testowanie kont łączy serwer z dowolnym hostem zewnętrznym — limit prób chroni przed użyciem webmaila
+// do zgadywania haseł na cudzych serwerach (i przed utratą reputacji adresu IP poczty).
+const probeLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 40, standardHeaders: true, legacyHeaders: false })
+const MAX_ACCOUNTS_PER_USER = 25
+mailRouter.post('/accounts', probeLimiter, async (req: AuthedRequest, res) => {
   const p = acctSchema.safeParse(req.body)
   if (!p.success) return res.status(400).json({ error: 'invalid', detail: p.error.flatten() })
+  const count = (db.prepare('SELECT COUNT(*) c FROM email_accounts WHERE user_id=?').get(req.userId) as { c: number }).c
+  if (count >= MAX_ACCOUNTS_PER_USER) return res.status(400).json({ error: 'too_many_accounts', code: 'too_many_accounts', detail: `Limit kont pocztowych na użytkownika: ${MAX_ACCOUNTS_PER_USER}.` })
   if (!await hostsOk(res, p.data.imapHost, p.data.smtpHost)) return
   const d = p.data, id = uuid(), now = new Date().toISOString()
   db.prepare(`INSERT INTO email_accounts (id,user_id,label,email,from_name,reply_to,imap_host,imap_port,imap_secure,smtp_host,smtp_port,smtp_secure,smtp_starttls,username,secret_enc,color,sort_order,created_at,updated_at)
@@ -95,7 +102,7 @@ mailRouter.delete('/accounts/:accountId', async (req: AuthedRequest, res) => {
   await dropClient(a.id)
   res.json({ ok: true })
 })
-mailRouter.post('/accounts/:accountId/test', async (req: AuthedRequest, res) => {
+mailRouter.post('/accounts/:accountId/test', probeLimiter, async (req: AuthedRequest, res) => {
   const a = need(req, res); if (!a) return
   const pass = decryptSecret(a.secret_enc)
   const out: any = {}
@@ -109,7 +116,7 @@ const testSchema = z.object({
   smtpHost: z.string().optional(), smtpPort: z.number().int().positive().optional(), smtpSecure: z.boolean().optional(), smtpStarttls: z.boolean().optional(),
   username: z.string(), password: z.string(),
 })
-mailRouter.post('/accounts-test', async (req: AuthedRequest, res) => {
+mailRouter.post('/accounts-test', probeLimiter, async (req: AuthedRequest, res) => {
   const p = testSchema.safeParse(req.body); if (!p.success) return res.status(400).json({ error: 'invalid', detail: p.error.flatten() })
   if (!await hostsOk(res, p.data.imapHost, p.data.smtpHost)) return
   const d = p.data, out: any = {}
@@ -166,12 +173,22 @@ const filterRuleSchema = z.object({
   conditions: z.array(filterCondSchema).min(1).max(10),
   action: z.object({ type: z.enum(['move', 'markread', 'flag', 'discard']), folder: z.string().max(300).optional() }),
 })
-const filtersSchema = z.object({ enabled: z.boolean().default(true), rules: z.array(filterRuleSchema).max(50).default([]) })
+const vacationSchema = z.object({
+  enabled: z.boolean(), subject: z.string().max(200).default(''), body: z.string().min(1).max(4000), days: z.number().int().min(1).max(30).default(7),
+  addresses: z.array(z.string().email()).max(10).optional(),
+})
+const forwardSchema = z.object({ enabled: z.boolean(), address: z.string().email().max(200), keepCopy: z.boolean().default(true) })
+// vacation/forward: pominięte = bez zmian, null = usuń, obiekt = ustaw (działają tylko przy aktywnym skrypcie, enabled=true).
+const filtersSchema = z.object({
+  enabled: z.boolean().default(true), rules: z.array(filterRuleSchema).max(50).default([]),
+  vacation: vacationSchema.nullable().optional(), forward: forwardSchema.nullable().optional(),
+})
 mailRouter.put('/:accountId/filters', async (req: AuthedRequest, res) => {
   const a = need(req, res); if (!a) return
   const p = filtersSchema.safeParse(req.body); if (!p.success) return res.status(400).json({ error: 'invalid', detail: p.error.flatten() })
   for (const r of p.data.rules) if (r.action.type === 'move' && !r.action.folder) return res.status(400).json({ error: 'invalid', detail: 'folder_required' })
-  try { res.json(await putFilters(a, { enabled: p.data.enabled, rules: p.data.rules as SieveRule[] })) } catch (e) { ierr(res, e, 502, 'sieve') }
+  if (p.data.forward?.enabled && p.data.forward.address.toLowerCase() === a.email.toLowerCase()) return res.status(400).json({ error: 'invalid', detail: 'forward_to_self' })
+  try { res.json(await putFilters(a, { enabled: p.data.enabled, rules: p.data.rules as SieveRule[], vacation: p.data.vacation, forward: p.data.forward })) } catch (e) { ierr(res, e, 502, 'sieve') }
 })
 
 // ---------- Kalendarz i kontakty — CalDAV/CardDAV przez Stalwart (Fala D / M3) ----------
@@ -246,8 +263,11 @@ mailRouter.get('/:accountId/attachment', async (req: AuthedRequest, res) => {
   const a = need(req, res); if (!a) return
   try {
     const att = await getAttachment(a, String(req.query.folder || 'INBOX'), parseInt(String(req.query.uid || ''), 10), parseInt(String(req.query.index || '0'), 10))
-    res.setHeader('Content-Type', att.contentType)
-    res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(att.filename)}`)
+    // inline=1 (podgląd w ramce) tylko dla typów bezpiecznych w tej samej domenie; HTML, SVG i resztę zawsze pobieramy.
+    const inline = req.query.inline === '1' && /^(application\/pdf|image\/(png|jpe?g|gif|webp|bmp|avif)|text\/plain|audio\/[\w.+-]+|video\/[\w.+-]+)(;|$)/i.test(att.contentType)
+    res.setHeader('Content-Type', inline && /^text\//i.test(att.contentType) ? 'text/plain; charset=utf-8' : att.contentType)
+    res.setHeader('Content-Disposition', `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(att.filename)}`)
+    res.setHeader('X-Content-Type-Options', 'nosniff')
     res.send(att.content)
   } catch (e) { ierr(res, e) }
 })
@@ -290,12 +310,18 @@ const sendSchema = z.object({
   inReplyTo: z.string().optional(), references: z.array(z.string()).optional(),
   attachments: z.array(z.object({ filename: z.string(), contentBase64: z.string(), contentType: z.string().optional() })).optional(),
   priority: z.enum(['high', 'normal', 'low']).optional(), sensitivity: z.string().optional(), readReceipt: z.boolean().optional(), replyTo: z.string().optional(),
+  draftUid: z.number().int().positive().optional(),   // szkic, który po wysłaniu ma zniknąć z folderu szkiców
 })
 mailRouter.post('/:accountId/send', async (req: AuthedRequest, res) => {
   const a = need(req, res); if (!a) return
   const p = sendSchema.safeParse(req.body); if (!p.success) return res.status(400).json({ error: 'invalid', detail: p.error.flatten() })
   const d = p.data
-  try { res.json(await sendMail(a, toOutgoing(d))) } catch (e) { ierr(res, e, 502, 'smtp') }
+  try {
+    const sent = await sendMail(a, toOutgoing(d))
+    let draftDeleted = false
+    if (d.draftUid) { try { draftDeleted = await removeDraft(a, d.draftUid) } catch { /* szkic mógł już zniknąć — wysyłka się powiodła */ } }
+    res.json({ ...sent, draftDeleted })
+  } catch (e) { ierr(res, e, 502, 'smtp') }
 })
 mailRouter.post('/:accountId/draft', async (req: AuthedRequest, res) => {
   const a = need(req, res); if (!a) return

@@ -14,7 +14,7 @@ const { parseSearchQuery } = await import('../src/mail/search')
 const { groupThreads } = await import('../src/mail/threads')
 const { isPrivateIp, assertHostAllowed, HostNotAllowed } = await import('../src/mail/hostguard')
 const { describeError } = await import('../src/mail/imap')
-const { rulesToScript, scriptToRules } = await import('../src/mail/sieve')
+const { rulesToScript, scriptToRules, scriptToModel } = await import('../src/mail/sieve')
 const { hashSecret, verifySecret, encryptSecret, decryptSecret } = await import('../src/crypto')
 const { db, purgeExpired } = await import('../src/db')
 const { toOutgoing, schedulerTick } = await import('../src/mail/scheduler')
@@ -82,6 +82,28 @@ describe('sieve JSON <-> skrypt', () => {
     const script = rulesToScript(rules)
     assert.match(script, /require \["fileinto"\]/)
     assert.deepEqual(scriptToRules(script), rules)
+  })
+})
+
+describe('sieve: autoresponder i przekazywanie', () => {
+  const vacation = { enabled: true, subject: 'Poza biurem', body: 'Wrócę w poniedziałek.\nPozdrawiam', days: 3, addresses: ['alias@danaco-group.pl'] }
+  it('generuje vacation i redirect :copy przed regułami oraz zachowuje je w JSON', () => {
+    const rules = [{ id: 'r1', name: 'x', enabled: true, match: 'all' as const, conditions: [{ field: 'from' as const, value: 'a' }], action: { type: 'markread' as const } }]
+    const s = rulesToScript(rules, { vacation, forward: { enabled: true, address: 'inny@example.pl', keepCopy: true } })
+    assert.match(s, /require \[[^\]]*"copy"[^\]]*"vacation"[^\]]*\]/)
+    assert.match(s, /redirect :copy "inny@example\.pl";/)
+    assert.match(s, /vacation :days 3 :subject "Poza biurem" :addresses \["alias@danaco-group\.pl"\] "Wrócę w poniedziałek\.\r\nPozdrawiam";/)
+    assert.ok(s.indexOf('\r\nredirect :copy') < s.indexOf('\r\nvacation :days') && s.indexOf('\r\nvacation :days') < s.indexOf('# Regula'))
+    const m = scriptToModel(s)!; assert.deepEqual(m.rules, rules); assert.equal(m.vacation!.subject, 'Poza biurem'); assert.equal(m.forward!.address, 'inny@example.pl')
+  })
+  it('przekazywanie bez kopii kończy przetwarzanie, wyłączone funkcje nie trafiają do skryptu', () => {
+    assert.match(rulesToScript([], { forward: { enabled: true, address: 'a@b.pl', keepCopy: false } }), /redirect "a@b\.pl";\r\nstop;/)
+    const off = rulesToScript([], { vacation: { ...vacation, enabled: false }, forward: { enabled: false, address: 'a@b.pl', keepCopy: true } })
+    assert.ok(!/redirect|vacation :days/.test(off)); assert.equal(scriptToModel(off)!.vacation!.enabled, false)
+  })
+  it('wyłuskuje cudzysłowy i znaki sterujące z tematu', () => {
+    const s = rulesToScript([], { vacation: { ...vacation, subject: 'a "b"\r\nc', addresses: undefined } })
+    assert.match(s, /:subject "a \\"b\\" c" "/)
   })
 })
 

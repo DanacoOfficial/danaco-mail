@@ -293,8 +293,16 @@ async function specialFolder(c: ImapFlow, use: string): Promise<string | null> {
 export async function moveMessage(a: Account, src: string, uid: number, dest: string) {
   return withImap(a, async (c) => {
     const lock = await c.getMailboxLock(src)
-    try { await c.messageMove(String(uid), dest, { uid: true }); return { moved: true, to: dest } } finally { lock.release() }
+    try { const r = await c.messageMove(String(uid), dest, { uid: true }); return { moved: true, to: dest, uidMap: uidMapOf(r) } } finally { lock.release() }
   })
+}
+
+// Mapa starych UID na nowe (COPYUID) — pozwala interfejsowi odnaleźć przeniesioną wiadomość i ją cofnąć.
+function uidMapOf(r: any): Record<string, number> {
+  const out: Record<string, number> = {}
+  const m = r && r.uidMap
+  if (m && typeof m.forEach === 'function') m.forEach((to: number, from: number) => { out[String(from)] = to })
+  return out
 }
 
 export async function deleteMessage(a: Account, folder: string, uid: number) {
@@ -302,7 +310,7 @@ export async function deleteMessage(a: Account, folder: string, uid: number) {
     const trash = await specialFolder(c, '\\Trash')
     const lock = await c.getMailboxLock(folder)
     try {
-      if (trash && trash !== folder) { await c.messageMove(String(uid), trash, { uid: true }); return { moved: true, to: trash } }
+      if (trash && trash !== folder) { const r = await c.messageMove(String(uid), trash, { uid: true }); return { moved: true, to: trash, uidMap: uidMapOf(r) } }
       await c.messageDelete(String(uid), { uid: true })
       return { deleted: true }
     } finally { lock.release() }
@@ -346,7 +354,7 @@ export async function bulkMove(a: Account, folder: string, uids: number[], dest:
   if (!uids.length) return { ok: true }
   return withImap(a, async (c) => {
     const lock = await c.getMailboxLock(folder)
-    try { await c.messageMove(uids.join(','), dest, { uid: true }); return { ok: true, to: dest } } finally { lock.release() }
+    try { const r = await c.messageMove(uids.join(','), dest, { uid: true }); return { ok: true, to: dest, uidMap: uidMapOf(r) } } finally { lock.release() }
   })
 }
 export async function bulkDelete(a: Account, folder: string, uids: number[]) {
@@ -356,7 +364,7 @@ export async function bulkDelete(a: Account, folder: string, uids: number[]) {
     const lock = await c.getMailboxLock(folder)
     try {
       const s = uids.join(',')
-      if (trash && trash !== folder) { await c.messageMove(s, trash, { uid: true }); return { moved: true, to: trash } }
+      if (trash && trash !== folder) { const r = await c.messageMove(s, trash, { uid: true }); return { moved: true, to: trash, uidMap: uidMapOf(r) } }
       await c.messageDelete(s, { uid: true }); return { deleted: true }
     } finally { lock.release() }
   })
