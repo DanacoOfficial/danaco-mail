@@ -1,12 +1,12 @@
 #!/bin/bash
 # deploy/steps/build ŹRÓDŁO WYJŚCIE — wydanie danaco-mail: serwery klienta (TypeScript uruchamiany tsx, bez kompilacji)
 # z zależnościami z pnpm-lock.yaml instalowanymi na danaco-nexus (pnpm tylko tam) bez skryptów instalacyjnych;
-# moduł natywny better-sqlite3 pobierany jako gotowy plik dla wersji node runtime danaco-server (node-22, ABI inne
+# moduł natywny better-sqlite3 pobierany jako gotowy plik dla wersji node serwera danaco-kvm-gra2 (node-22, ABI inne
 # niż node 26 nexusa). pnpm 9.15.9 jak przy tworzeniu blokady: pnpm 12 nexusa nie czyta pola "pnpm" (overrides)
 # z package.json i odrzuca --frozen-lockfile (ERR_PNPM_LOCKFILE_CONFIG_MISMATCH). Klient WWW jako gotowy dist. Katalogi data/ i tls/ to punkty montowania BindPaths jednostek.
 set -euo pipefail
 ZRODLO=$1 WYJSCIE=$2
-NODE_SERWERA=$(/danaco-server/danaco-services/runtimes/node-22/app/bin/node --version | tr -d v)
+NODE_SERWERA=$("${NODE:-$(command -v node)}" --version | tr -d v)
 for wariant in group core; do
 	mkdir -p "$WYJSCIE/apps/mail/$wariant"
 	"$ZRODLO/deploy/steps/na-nexusie" "$ZRODLO/apps/mail/$wariant/server" "$WYJSCIE/apps/mail/$wariant/server" \

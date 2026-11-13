@@ -1,6 +1,6 @@
 #!/bin/bash
 # deploy/steps/activate ETAP KATALOG_WYDANIA — aktywacja wydania na etapie (P11 grupa B).
-# Jednostki aplikacji mają źródło w danaco-config (danaco-server-config/systemd/server, wdraża danaco-config-deploy) i wskazują
+# Jednostki aplikacji są zainstalowane na serwerze poza repozytorium i wskazują
 # kod przez environments/<etap>/current, więc aktywacja nie instaluje jednostek, tylko restartuje te z UNITS_<etap>
 # i czeka, aż będą active. Silnik woła ten krok jako root po przełączeniu current.
 set -euo pipefail
@@ -9,7 +9,7 @@ JEDNOSTKI=$(sed -n "s/^UNITS_${ETAP}=//p" "$WYDANIE/deploy/release.conf")
 [ -n "$JEDNOSTKI" ] || { echo "activate $ETAP: brak UNITS_$ETAP — bez restartów"; exit 0; }
 [ "$(id -u)" = 0 ] || { echo "activate: restart jednostek wymaga roota (sudo danaco-managed-deploy)" >&2; exit 1; }
 for j in $JEDNOSTKI; do
-	systemctl cat "$j" >/dev/null 2>&1 || { echo "activate: jednostka $j nie jest zainstalowana (danaco-config-deploy)" >&2; exit 1; }
+	systemctl cat "$j" >/dev/null 2>&1 || { echo "activate: jednostka $j nie jest zainstalowana" >&2; exit 1; }
 done
 systemctl daemon-reload
 # Usługi z [Install] włączone; jednostki oneshot uruchamiane timerem tylko sprawdzone (start robi timer).

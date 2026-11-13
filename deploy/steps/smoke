@@ -3,7 +3,7 @@
 # better-sqlite3 ładują się w node-22 serwera (zgodność ABI budowy z nexusa), klient WWW ma index.html.
 set -euo pipefail
 W=$1
-NODE=/danaco-server/danaco-services/runtimes/node-22/app/bin/node
+NODE="${NODE:-$(command -v node)}"
 for wariant in group core; do
 	S=$W/apps/mail/$wariant/server
 	[ -x "$S/node_modules/.bin/tsx" ] || { echo "smoke danaco-mail: brak tsx w $wariant" >&2; exit 1; }
