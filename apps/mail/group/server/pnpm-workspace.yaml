@@ -1,0 +1,9 @@
+overrides:
+  proxy-addr: ^2.0.8
+  ip-address: ^10.3.1
+  linkify-it: ^5.0.2
+  deepmerge-ts: ^8.0.0
+  nodemailer: ^10.0.15
+allowBuilds:
+  better-sqlite3: true
+  esbuild: true

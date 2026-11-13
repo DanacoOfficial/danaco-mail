@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "start": "tsx src/index.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test test/unit.test.ts",
+    "test:e2e": "node --import tsx --test --test-concurrency=1 test/e2e.test.ts"
   },
   "dependencies": {
     "@simplewebauthn/server": "^13.1.0",
