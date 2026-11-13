@@ -86,7 +86,9 @@ function shutdown(sig: string) {
   stopping = true
   console.log(`[danaco-mail] ${sig}: zamykanie`)
   server.close(() => { try { db.close() } catch { /* ignore */ } process.exit(0) })
-  setTimeout(() => process.exit(0), 8000).unref()
+  server.closeIdleConnections()                                     // połączenia keep-alive bez żądania nie blokują zamknięcia
+  setTimeout(() => server.closeAllConnections(), 3000).unref()      // trwające żądania mają 3 s na zakończenie
+  setTimeout(() => process.exit(0), 6000).unref()
 }
 process.on('SIGTERM', () => shutdown('SIGTERM'))
 process.on('SIGINT', () => shutdown('SIGINT'))
