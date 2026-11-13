@@ -57,6 +57,9 @@ const inbox = (id: string, q = '') => api('GET', `/api/mail/${id}/messages?folde
 
 describe('API webmaila e2e', { skip }, () => {
   before(async () => {
+    // E2E_BASE_URL: test istniejącej instancji (np. produkcji) zamiast uruchamiania własnej; wtedy użytkownik webmaila
+    // to E2E_WEBMAIL_EMAIL / E2E_WEBMAIL_PASSWORD (tworzony przy pierwszym uruchomieniu).
+    if (process.env.E2E_BASE_URL) { base = process.env.E2E_BASE_URL.replace(/\/+$/, ''); return }
     tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'danaco-mail-e2e-'))
     const port = await freePort()
     base = `http://127.0.0.1:${port}`
@@ -80,11 +83,13 @@ describe('API webmaila e2e', { skip }, () => {
     const r = await api('POST', '/api/auth/login', '{zepsuty', { raw: true }); assert.equal(r.status, 400); assert.equal(r.data.error, 'invalid_json')
   })
   it('rejestracja, błędne i poprawne logowanie, /me', async () => {
-    const email = `e2e-webmail-${Date.now()}@example.pl`
-    const reg = await api('POST', '/api/auth/register', { email, password: 'Hasło-testowe-123', displayName: 'E2E' }); assert.equal(reg.status, 200)
+    const email = process.env.E2E_WEBMAIL_EMAIL || `e2e-webmail-${Date.now()}@example.pl`
+    const password = process.env.E2E_WEBMAIL_PASSWORD || 'Hasło-testowe-123'
+    const reg = await api('POST', '/api/auth/register', { email, password, displayName: 'E2E' }); assert.ok(reg.status === 200 || (reg.status === 409 && process.env.E2E_BASE_URL), 'rejestracja: ' + reg.status)
     await api('POST', '/api/auth/logout', {}); cookie = ''
     assert.equal((await api('POST', '/api/auth/login', { email, password: 'złe-hasło' })).status, 401)
-    assert.equal((await api('POST', '/api/auth/login', { email, password: 'Hasło-testowe-123' })).status, 200)
+    assert.equal((await api('POST', '/api/auth/login', { email, password })).status, 200)
+    for (const a of (await api('GET', '/api/mail/accounts')).data.accounts || []) await api('DELETE', `/api/mail/accounts/${a.id}`)   // czysty start także na istniejącym użytkowniku
     const me = await api('GET', '/api/auth/me'); assert.equal(me.status, 200); assert.equal(me.data.user.email, email)
   })
   it('blokuje serwery z sieci wewnętrznej (SSRF) przy dodawaniu i teście konta', async () => {
@@ -176,6 +181,24 @@ describe('API webmaila e2e', { skip }, () => {
     const bad = await api('GET', `/api/mail/${ids.a2}/folders`); assert.equal(bad.status, 502); assert.equal(bad.data.code, 'auth_failed')
     assert.equal((await api('PUT', `/api/mail/accounts/${ids.a2}`, { password: cfg.MAILBOX2_PASSWORD })).status, 200)
     assert.equal((await api('GET', `/api/mail/${ids.a2}/folders`)).status, 200)
+  })
+  // Filtry (ManageSieve) i kalendarz/kontakty (CalDAV/CardDAV) łączą się z serwerem poczty po 127.0.0.1 — działają tylko
+  // w kontenerze produkcyjnym, więc testujemy je wyłącznie przy E2E_BASE_URL.
+  it('filtry Sieve: zapis, odczyt i wyłączenie', { skip: !process.env.E2E_BASE_URL }, async () => {
+    const rule = { id: 'e2e1', name: 'E2E', enabled: true, match: 'all', conditions: [{ field: 'subject', value: 'e2e-filtr-' + stamp }], action: { type: 'markread' } }
+    const put = await api('PUT', `/api/mail/${ids.a1}/filters`, { enabled: true, rules: [rule] }); assert.equal(put.status, 200, JSON.stringify(put.data))
+    const got = await api('GET', `/api/mail/${ids.a1}/filters`); assert.equal(got.data.enabled, true); assert.equal(got.data.rules.length, 1); assert.equal(got.data.rules[0].id, 'e2e1')
+    const off = await api('PUT', `/api/mail/${ids.a1}/filters`, { enabled: false, rules: [] }); assert.equal(off.status, 200)
+    assert.equal((await api('GET', `/api/mail/${ids.a1}/filters`)).data.enabled, false)
+  })
+  it('kalendarz i kontakty (DAV): dodanie, odczyt, usunięcie', { skip: !process.env.E2E_BASE_URL }, async () => {
+    const day = new Date(Date.now() + 86400000).toISOString().slice(0, 10)
+    const ev = await api('POST', `/api/mail/${ids.a1}/calendar`, { summary: 'Zażółć e2e ' + stamp, start: day + 'T10:00:00Z', end: day + 'T11:00:00Z', location: 'Biuro' }); assert.equal(ev.status, 200, JSON.stringify(ev.data))
+    const list = await api('GET', `/api/mail/${ids.a1}/calendar?from=${day}&to=${day}`); assert.ok(list.data.events.some((e: any) => e.summary === 'Zażółć e2e ' + stamp))
+    assert.equal((await api('DELETE', `/api/mail/${ids.a1}/calendar?href=${encodeURIComponent(ev.data.event.href)}`)).status, 200)
+    const ct = await api('POST', `/api/mail/${ids.a1}/contacts`, { fn: 'Jan Żółć ' + stamp, emails: ['jan@example.pl'], tels: ['+48123456789'] }); assert.equal(ct.status, 200, JSON.stringify(ct.data))
+    assert.ok((await api('GET', `/api/mail/${ids.a1}/contacts`)).data.contacts.some((c: any) => c.fn === 'Jan Żółć ' + stamp))
+    assert.equal((await api('DELETE', `/api/mail/${ids.a1}/contacts?href=${encodeURIComponent(ct.data.contact.href)}`)).status, 200)
   })
   it('ustawienia użytkownika: zapis i odczyt', async () => {
     assert.equal((await api('PUT', '/api/mail/prefs', { theme: 'dark', signature: '<p>Zażółć</p>' })).status, 200)
