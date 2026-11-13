@@ -20,7 +20,7 @@ export function accountPassword(a: Account): string { return decryptSecret(a.sec
 // Limity czasu połączeń IMAP (ms): bez nich zawieszony serwer zdalny blokuje kolejkę zapytań konta.
 const IMAP_CONNECT_TIMEOUT_MS = 15_000
 const IMAP_GREETING_TIMEOUT_MS = 12_000
-const IMAP_SOCKET_TIMEOUT_MS = 90_000
+const IMAP_SOCKET_TIMEOUT_MS = 150_000   // dłuższy niż IDLE_MS puli: bezczynne połączenie zamykamy sami, zanim zrobi to gniazdo
 
 export function buildClient(a: { imap_host: string; imap_port: number; imap_secure: number; username: string }, pass: string): ImapFlow {
   const client = new ImapFlow({
@@ -33,7 +33,7 @@ export function buildClient(a: { imap_host: string; imap_port: number; imap_secu
     disableAutoIdle: true,
   })
   // Zdarzenie „error" bez obsługi kończy cały proces Node — rozłączenie pojedynczego konta nie może go zabijać.
-  client.on('error', (e: any) => console.warn('[imap] błąd połączenia:', e?.code || '', String(e?.message || e)))
+  client.on('error', (e: any) => { if (e?.code !== 'ETIMEOUT') console.warn('[imap] błąd połączenia:', e?.code || '', String(e?.message || e)) })
   return client
 }
 
