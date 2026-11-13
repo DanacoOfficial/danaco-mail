@@ -100,7 +100,11 @@ export async function withImap<T>(a: Account, fn: (c: ImapFlow) => Promise<T>): 
 export function describeError(e: any): { code: string; detail: string } {
   const raw = String(e?.responseText || e?.message || e || '')
   const c = String(e?.code || '')
-  if (e?.authenticationFailed || /AUTHENTICATIONFAILED|Invalid credentials|authentication failed|535/i.test(raw + ' ' + (e?.response || ''))) {
+  const smtp = Number(e?.responseCode) || 0
+  if (smtp === 452 || /rate limit/i.test(raw)) return { code: 'rate_limited', detail: 'Serwer pocztowy ograniczył liczbę wiadomości do tego odbiorcy (limit na godzinę). Spróbuj ponownie później.' }
+  if (smtp === 552 || /message size|too large/i.test(raw)) return { code: 'message_too_large', detail: 'Wiadomość przekracza limit rozmiaru serwera pocztowego (' + raw + ').' }
+  if (c === 'EENVELOPE' || (smtp >= 550 && smtp <= 553 && /RCPT|MAIL/i.test(String(e?.command || '')))) return { code: 'recipient_rejected', detail: 'Serwer odrzucił nadawcę lub odbiorcę: ' + raw }
+  if (c === 'EAUTH' || e?.authenticationFailed || /AUTHENTICATIONFAILED|Invalid credentials|authentication failed|535/i.test(raw + ' ' + (e?.response || ''))) {
     return { code: 'auth_failed', detail: 'Serwer odrzucił login lub hasło konta pocztowego. Zaktualizuj hasło w ustawieniach konta.' }
   }
   if (/ETIMEDOUT|ESOCKETTIMEDOUT|timeout|timed out/i.test(c + ' ' + raw)) return { code: 'timeout', detail: 'Serwer pocztowy nie odpowiedział w wymaganym czasie.' }
