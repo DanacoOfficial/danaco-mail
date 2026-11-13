@@ -17,12 +17,24 @@ export function getAccount(userId: string, accountId: string): Account | null {
 }
 export function accountPassword(a: Account): string { return decryptSecret(a.secret_enc) }
 
+// Limity czasu połączeń IMAP (ms): bez nich zawieszony serwer zdalny blokuje kolejkę zapytań konta.
+const IMAP_CONNECT_TIMEOUT_MS = 15_000
+const IMAP_GREETING_TIMEOUT_MS = 12_000
+const IMAP_SOCKET_TIMEOUT_MS = 90_000
+
 export function buildClient(a: { imap_host: string; imap_port: number; imap_secure: number; username: string }, pass: string): ImapFlow {
-  return new ImapFlow({
+  const client = new ImapFlow({
     host: a.imap_host, port: a.imap_port, secure: !!a.imap_secure,
     auth: { user: a.username, pass },
     logger: false, emitLogs: false, clientInfo: { name: 'Danaco Mail', vendor: 'Danaco Group' },
+    connectionTimeout: IMAP_CONNECT_TIMEOUT_MS, greetingTimeout: IMAP_GREETING_TIMEOUT_MS, socketTimeout: IMAP_SOCKET_TIMEOUT_MS,
+    // Bez automatycznego IDLE: stan skrzynki odświeżamy jawnie (NOOP) przy każdym odczycie listy,
+    // dzięki czemu „odśwież" zawsze widzi nowe wiadomości, a połączenie nie tkwi w trybie IDLE.
+    disableAutoIdle: true,
   })
+  // Zdarzenie „error" bez obsługi kończy cały proces Node — rozłączenie pojedynczego konta nie może go zabijać.
+  client.on('error', (e: any) => console.warn('[imap] błąd połączenia:', e?.code || '', String(e?.message || e)))
+  return client
 }
 
 // ---------- serialized connection pool (1 reused connection per account) ----------
@@ -36,7 +48,7 @@ async function ensure(a: Account): Promise<Pooled> {
   if (cur && cur.client.usable) return cur
   if (cur) { try { await cur.client.logout() } catch { /* ignore */ } pool.delete(a.id) }
   const client = buildClient(a, accountPassword(a))
-  await client.connect()
+  try { await client.connect() } catch (e) { try { client.close() } catch { /* ignore */ } throw e }
   const p: Pooled = { client, idle: null }
   pool.set(a.id, p)
   return p
@@ -45,11 +57,22 @@ function touch(p: Pooled, id: string) {
   if (p.idle) clearTimeout(p.idle)
   p.idle = setTimeout(async () => { try { await p.client.logout() } catch { /* ignore */ } pool.delete(id) }, IDLE_MS)
 }
+/** Zamyka i usuwa z puli połączenie konta (po zmianie hasła/serwera albo usunięciu konta). */
+export async function dropClient(accountId: string): Promise<void> {
+  const p = pool.get(accountId)
+  if (!p) return
+  pool.delete(accountId)
+  if (p.idle) clearTimeout(p.idle)
+  try { await p.client.logout() } catch { try { p.client.close() } catch { /* ignore */ } }
+}
+// Błędy aplikacyjne (np. brak wiadomości) nie psują połączenia — nie ma powodu go zrywać.
+const APP_ERRORS = new Set(['not_found', 'attachment_not_found', 'inline_not_found'])
 export async function withImap<T>(a: Account, fn: (c: ImapFlow) => Promise<T>): Promise<T> {
   const prev = locks.get(a.id) || Promise.resolve()
   let release!: () => void
   const gate = new Promise<void>(r => { release = r })
-  locks.set(a.id, prev.then(() => gate))
+  const tail = prev.then(() => gate)
+  locks.set(a.id, tail)
   await prev.catch(() => {})
   try {
     const p = await ensure(a)
@@ -57,13 +80,34 @@ export async function withImap<T>(a: Account, fn: (c: ImapFlow) => Promise<T>): 
       const r = await fn(p.client)
       touch(p, a.id)
       return r
-    } catch (e) {
-      try { await p.client.logout() } catch { /* ignore */ }
-      if (p.idle) clearTimeout(p.idle)
-      pool.delete(a.id)
+    } catch (e: any) {
+      const keep = p.client.usable && (APP_ERRORS.has(String(e?.message)) || !!e?.responseStatus)
+      if (keep) touch(p, a.id)
+      else {
+        try { await p.client.logout() } catch { try { p.client.close() } catch { /* ignore */ } }
+        if (p.idle) clearTimeout(p.idle)
+        if (pool.get(a.id) === p) pool.delete(a.id)
+      }
       throw e
     }
-  } finally { release() }
+  } finally {
+    release()
+    if (locks.get(a.id) === tail) locks.delete(a.id)   // bez tego mapa rosłaby o wpis na każde konto bez końca
+  }
+}
+
+/** Ujednolicony opis błędu IMAP/SMTP dla API: stabilny kod + czytelny szczegół (bez haseł). */
+export function describeError(e: any): { code: string; detail: string } {
+  const raw = String(e?.responseText || e?.message || e || '')
+  const c = String(e?.code || '')
+  if (e?.authenticationFailed || /AUTHENTICATIONFAILED|Invalid credentials|authentication failed|535/i.test(raw + ' ' + (e?.response || ''))) {
+    return { code: 'auth_failed', detail: 'Serwer odrzucił login lub hasło konta pocztowego. Zaktualizuj hasło w ustawieniach konta.' }
+  }
+  if (/ETIMEDOUT|ESOCKETTIMEDOUT|timeout|timed out/i.test(c + ' ' + raw)) return { code: 'timeout', detail: 'Serwer pocztowy nie odpowiedział w wymaganym czasie.' }
+  if (/ECONNREFUSED|ENOTFOUND|EAI_AGAIN|EHOSTUNREACH|ENETUNREACH|ECONNRESET|NoConnection/i.test(c + ' ' + raw)) return { code: 'connect_failed', detail: 'Nie można połączyć się z serwerem pocztowym (' + (c || 'brak połączenia') + ').' }
+  if (/certificate|CERT_|TLS|SSL/i.test(c + ' ' + raw)) return { code: 'tls_failed', detail: 'Błąd szyfrowanego połączenia z serwerem pocztowym: ' + raw }
+  if (/not_found|NONEXISTENT|doesn't exist|Mailbox not found/i.test(raw)) return { code: 'not_found', detail: raw }
+  return { code: 'error', detail: raw || 'Nieznany błąd serwera pocztowego.' }
 }
 
 // ---------- helpers ----------
@@ -111,16 +155,23 @@ function mapEnvelope(m: any) {
 }
 const FETCH_LIST = { uid: true, envelope: true, flags: true, internalDate: true, size: true, bodyStructure: true, headers: ['references'] }
 
+// Bez IDLE serwer nie wypycha zmian — NOOP przed odczytem listy dociąga świeże EXISTS/EXPUNGE/FLAGS.
+async function refreshMailbox(c: ImapFlow) { try { await c.noop() } catch { /* błąd połączenia ujawni się w następnym poleceniu */ } }
+
 // ---------- operations ----------
 export async function listFolders(a: Account) {
   return withImap(a, async (c) => {
-    const list = await c.list()
+    // LIST-STATUS (RFC 5819) zwraca liczniki wszystkich folderów jednym poleceniem; gdy serwer go nie ma,
+    // imapflow sam wraca do osobnych STATUS — wynik ten sam, ale bez N zapytań na serwerze z LIST-STATUS.
+    let list: any[]
+    try { list = await c.list({ statusQuery: { messages: true, unseen: true } }) } catch { list = await c.list() }
     const out: any[] = []
     for (const f of list) {
       const noselect = (f.flags as Set<string> | undefined)?.has('\\Noselect')
       let messages: number | null = null, unseen: number | null = null
       if (!noselect) {
-        try { const st = await c.status(f.path, { messages: true, unseen: true }); messages = st.messages ?? null; unseen = st.unseen ?? null } catch { /* ignore */ }
+        if (f.status && (f.status.messages !== undefined || f.status.unseen !== undefined)) { messages = f.status.messages ?? null; unseen = f.status.unseen ?? null }
+        else { try { const st = await c.status(f.path, { messages: true, unseen: true }); messages = st.messages ?? null; unseen = st.unseen ?? null } catch { /* ignore */ } }
       }
       out.push({ path: f.path, name: f.name, delimiter: f.delimiter || '/', specialUse: f.specialUse || null, subscribed: f.subscribed !== false, messages, unseen })
     }
@@ -134,6 +185,7 @@ export async function listMessages(a: Account, folder: string, opts: { limit?: n
   return withImap(a, async (c) => {
     const lock = await c.getMailboxLock(folder)
     try {
+      await refreshMailbox(c)
       if (opts.search && opts.search.trim()) {
         const { criteria, extraText, needsAttachment } = parseSearchQuery(opts.search)
         const all = await searchUids(c, criteria, extraText)
@@ -152,14 +204,15 @@ export async function listMessages(a: Account, folder: string, opts: { limit?: n
       }
       const mb = c.mailbox && typeof c.mailbox !== 'boolean' ? c.mailbox : null
       const total = mb ? mb.exists : 0
-      if (!total) return { total: 0, offset, limit, messages: [] }
+      const state = { uidNext: mb ? mb.uidNext : null, uidValidity: mb ? String(mb.uidValidity) : null }
+      if (!total) return { total: 0, offset, limit, messages: [], ...state }
       const end = total - offset
-      if (end < 1) return { total, offset, limit, messages: [] }
+      if (end < 1) return { total, offset, limit, messages: [], ...state }
       const start = Math.max(1, end - limit + 1)
       const items: any[] = []
       for await (const m of c.fetch(`${start}:${end}`, FETCH_LIST)) items.push(mapEnvelope(m))
       items.sort((x, y) => y.uid - x.uid)
-      return { total, offset, limit, messages: items }
+      return { total, offset, limit, messages: items, ...state }
     } finally { lock.release() }
   })
 }
@@ -172,7 +225,7 @@ export async function getMessage(a: Account, folder: string, uid: number, markSe
       if (!msg || !msg.source) throw new Error('not_found')
       const parsed = await simpleParser(msg.source as Buffer)
       const flags = (msg.flags as Set<string>) || new Set<string>()
-      if (markSeen && !flags.has('\\Seen')) { try { await c.messageFlagsAdd(String(uid), ['\\Seen'], { uid: true }) } catch { /* ignore */ } }
+      if (markSeen && !flags.has('\\Seen')) { try { await c.messageFlagsAdd(String(uid), ['\\Seen'], { uid: true }); flags.add('\\Seen') } catch { /* ignore */ } }
       return {
         uid,
         subject: parsed.subject || '(bez tematu)',
@@ -330,6 +383,7 @@ export async function listThreads(a: Account, folder: string, opts: { limit?: nu
   return withImap(a, async (c) => {
     const lock = await c.getMailboxLock(folder)
     try {
+      await refreshMailbox(c)
       const mb = c.mailbox && typeof c.mailbox !== 'boolean' ? c.mailbox : null
       const total = mb ? mb.exists : 0
       if (!total) return { totalThreads: 0, totalMessages: 0, scanned: 0, offset, limit, threads: [] }

@@ -1,10 +1,21 @@
 // Klient rejestru Stalwart 0.16 (Danaco Hotmail) — API JMAP registry na HOTMAIL_API_URL.
 // Cała konfiguracja przez zmienne środowiskowe; hasło admina czytane z pliku (nigdy w kodzie).
 import fs from 'node:fs'
+import path from 'node:path'
+import { config } from '../config'
 
 const API_URL = (process.env.HOTMAIL_API_URL || 'http://127.0.0.1:2580').replace(/\/+$/, '')
 const ADMIN_USER = process.env.HOTMAIL_ADMIN_USER || 'danaco-official'
-const HASLO_PLIK = process.env.HOTMAIL_ADMIN_HASLO_PLIK || '/etc/danaco/secrets/danaco-mail/hotmail/danaco-official.password'
+// Plik hasła: jawny HOTMAIL_ADMIN_HASLO_PLIK, a bez niego pierwszy istniejący z listy (katalog danych webmaila,
+// położenie na serwerze poczty, sekrety danaco-nexus).
+const HASLO_PLIKI_DOMYSLNE = [
+  path.join(config.dataDir, 'admin.haslo'),
+  '/danaco-server/danaco-mail/server/app/konfiguracja/admin.haslo',
+  '/etc/danaco/secrets/danaco-mail/hotmail/danaco-official.password',
+]
+const HASLO_PLIK = process.env.HOTMAIL_ADMIN_HASLO_PLIK
+  || HASLO_PLIKI_DOMYSLNE.find(p => { try { fs.accessSync(p, fs.constants.R_OK); return true } catch { return false } })
+  || HASLO_PLIKI_DOMYSLNE[0]
 // Rejestr Stalwart używa specjalnego accountId (por. /jmap/session, dokumentacja bootstrap 0.16)
 const REJESTR_KONTO = process.env.HOTMAIL_REGISTRY_ACCOUNT || 'd333333'
 // Operatorzy Danaco Mail z dostępem do Przestrzeni serwerowej (lista e-maili po przecinku)

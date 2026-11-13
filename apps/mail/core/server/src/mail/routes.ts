@@ -5,9 +5,10 @@ import { uuid, encryptSecret, decryptSecret } from '../crypto'
 import { authMiddleware, type AuthedRequest } from '../auth/session'
 import { PROVIDER_PRESETS, presetForEmail } from './presets'
 import { getAccount, listFolders, listMessages, getMessage, getAttachment, getInline, setFlag, moveMessage, deleteMessage, testConnection,
-  createFolder, renameFolder, deleteFolder, markAllSeen, emptyFolder, bulkFlag, bulkMove, bulkDelete, listThreads, searchAllFolders, type Account } from './imap'
+  createFolder, renameFolder, deleteFolder, markAllSeen, emptyFolder, bulkFlag, bulkMove, bulkDelete, listThreads, searchAllFolders, dropClient, describeError, type Account } from './imap'
 import { sendMail, saveDraft, verifySmtp } from './smtp'
-import { startScheduler } from './scheduler'
+import { startScheduler, toOutgoing } from './scheduler'
+import { assertHostAllowed, HostNotAllowed } from './hostguard'
 import { getFilters, putFilters, type SieveRule } from './sieve'
 import { listEvents, saveEvent, deleteEvent, listContacts, saveContact, deleteContact } from './dav'
 
@@ -27,7 +28,18 @@ function need(req: AuthedRequest, res: any): Account | null {
   if (!a) { res.status(404).json({ error: 'account_not_found' }); return null }
   return a
 }
-const ierr = (res: any, e: any, code = 502, tag = 'imap') => res.status(code).json({ error: tag, detail: String(e?.message || e) })
+// Błąd serwera pocztowego → odpowiedź JSON: `error` (kategoria), `code` (stabilny kod), `detail` (opis dla użytkownika).
+const ierr = (res: any, e: any, code = 502, tag = 'imap') => {
+  const d = describeError(e)
+  const status = d.code === 'not_found' ? 404 : code
+  if (status >= 500) console.warn(`[${tag}] ${d.code}: ${d.detail}`)
+  return res.status(status).json({ error: tag, code: d.code, detail: d.detail })
+}
+/** Sprawdza adresy serwerów konta; zwraca false (i odpowiada 400), gdy wskazują sieć wewnętrzną. */
+async function hostsOk(res: any, ...hosts: (string | undefined)[]): Promise<boolean> {
+  try { for (const h of hosts) if (h) await assertHostAllowed(h); return true }
+  catch (e) { if (e instanceof HostNotAllowed) { res.status(400).json({ error: 'host_not_allowed', code: 'host_not_allowed', detail: e.message }); return false } throw e }
+}
 
 mailRouter.get('/presets', (_req, res) => res.json({ presets: PROVIDER_PRESETS }))
 mailRouter.get('/preset', (req, res) => res.json({ preset: presetForEmail(String(req.query.email || '')) }))
@@ -46,9 +58,10 @@ const acctSchema = z.object({
   smtpHost: z.string().min(1), smtpPort: z.number().int().positive(), smtpSecure: z.boolean().default(false), smtpStarttls: z.boolean().default(true),
   username: z.string().min(1), password: z.string().min(1), color: z.string().max(20).optional(),
 })
-mailRouter.post('/accounts', (req: AuthedRequest, res) => {
+mailRouter.post('/accounts', async (req: AuthedRequest, res) => {
   const p = acctSchema.safeParse(req.body)
   if (!p.success) return res.status(400).json({ error: 'invalid', detail: p.error.flatten() })
+  if (!await hostsOk(res, p.data.imapHost, p.data.smtpHost)) return
   const d = p.data, id = uuid(), now = new Date().toISOString()
   db.prepare(`INSERT INTO email_accounts (id,user_id,label,email,from_name,reply_to,imap_host,imap_port,imap_secure,smtp_host,smtp_port,smtp_secure,smtp_starttls,username,secret_enc,color,sort_order,created_at,updated_at)
     VALUES (@id,@user_id,@label,@email,@from_name,@reply_to,@imap_host,@imap_port,@imap_secure,@smtp_host,@smtp_port,@smtp_secure,@smtp_starttls,@username,@secret_enc,@color,0,@now,@now)`)
@@ -60,9 +73,10 @@ mailRouter.post('/accounts', (req: AuthedRequest, res) => {
 })
 
 const updSchema = acctSchema.partial()
-mailRouter.put('/accounts/:accountId', (req: AuthedRequest, res) => {
+mailRouter.put('/accounts/:accountId', async (req: AuthedRequest, res) => {
   const a = need(req, res); if (!a) return
-  const p = updSchema.safeParse(req.body); if (!p.success) return res.status(400).json({ error: 'invalid' })
+  const p = updSchema.safeParse(req.body); if (!p.success) return res.status(400).json({ error: 'invalid', detail: p.error.flatten() })
+  if (!await hostsOk(res, p.data.imapHost, p.data.smtpHost)) return
   const d: any = p.data, fields: string[] = [], vals: any = { id: a.id }
   const map: Record<string, string> = { label: 'label', email: 'email', fromName: 'from_name', replyTo: 'reply_to', imapHost: 'imap_host', imapPort: 'imap_port', smtpHost: 'smtp_host', smtpPort: 'smtp_port', username: 'username', color: 'color' }
   for (const k of Object.keys(map)) if (d[k] !== undefined) { fields.push(`${map[k]}=@${map[k]}`); vals[map[k]] = d[k] }
@@ -71,19 +85,22 @@ mailRouter.put('/accounts/:accountId', (req: AuthedRequest, res) => {
   if (d.password) { fields.push('secret_enc=@secret_enc'); vals.secret_enc = encryptSecret(d.password) }
   fields.push('updated_at=@updated_at'); vals.updated_at = new Date().toISOString()
   db.prepare(`UPDATE email_accounts SET ${fields.join(',')} WHERE id=@id`).run(vals)
+  await dropClient(a.id)   // połączenie z puli miało stare hasło/serwer — następne zapytanie otworzy nowe
   res.json({ ok: true, account: publicAccount(getAccount(req.userId!, a.id)) })
 })
-mailRouter.delete('/accounts/:accountId', (req: AuthedRequest, res) => {
+mailRouter.delete('/accounts/:accountId', async (req: AuthedRequest, res) => {
   const a = need(req, res); if (!a) return
   db.prepare('DELETE FROM email_accounts WHERE id=?').run(a.id)
+  db.prepare("DELETE FROM scheduled_messages WHERE account_id=? AND status IN ('pending','error')").run(a.id)
+  await dropClient(a.id)
   res.json({ ok: true })
 })
 mailRouter.post('/accounts/:accountId/test', async (req: AuthedRequest, res) => {
   const a = need(req, res); if (!a) return
   const pass = decryptSecret(a.secret_enc)
   const out: any = {}
-  try { out.imap = await testConnection(a, pass) } catch (e: any) { out.imap = { ok: false, error: String(e?.message || e) } }
-  try { out.smtp = await verifySmtp(a, pass) } catch (e: any) { out.smtp = { ok: false, error: String(e?.message || e) } }
+  try { out.imap = await testConnection(a, pass) } catch (e: any) { const d = describeError(e); out.imap = { ok: false, error: d.detail, code: d.code } }
+  try { out.smtp = await verifySmtp(a, pass) } catch (e: any) { const d = describeError(e); out.smtp = { ok: false, error: d.detail, code: d.code } }
   res.json(out)
 })
 
@@ -93,13 +110,14 @@ const testSchema = z.object({
   username: z.string(), password: z.string(),
 })
 mailRouter.post('/accounts-test', async (req: AuthedRequest, res) => {
-  const p = testSchema.safeParse(req.body); if (!p.success) return res.status(400).json({ error: 'invalid' })
+  const p = testSchema.safeParse(req.body); if (!p.success) return res.status(400).json({ error: 'invalid', detail: p.error.flatten() })
+  if (!await hostsOk(res, p.data.imapHost, p.data.smtpHost)) return
   const d = p.data, out: any = {}
   try { out.imap = await testConnection({ imap_host: d.imapHost, imap_port: d.imapPort, imap_secure: d.imapSecure ? 1 : 0, username: d.username }, d.password) }
-  catch (e: any) { out.imap = { ok: false, error: String(e?.message || e) } }
+  catch (e: any) { const x = describeError(e); out.imap = { ok: false, error: x.detail, code: x.code } }
   if (d.smtpHost && d.smtpPort) {
     try { out.smtp = await verifySmtp({ smtp_host: d.smtpHost, smtp_port: d.smtpPort, smtp_secure: d.smtpSecure ? 1 : 0, smtp_starttls: d.smtpStarttls ? 1 : 0, username: d.username }, d.password) }
-    catch (e: any) { out.smtp = { ok: false, error: String(e?.message || e) } }
+    catch (e: any) { const x = describeError(e); out.smtp = { ok: false, error: x.detail, code: x.code } }
   }
   res.json(out)
 })
@@ -273,14 +291,6 @@ const sendSchema = z.object({
   attachments: z.array(z.object({ filename: z.string(), contentBase64: z.string(), contentType: z.string().optional() })).optional(),
   priority: z.enum(['high', 'normal', 'low']).optional(), sensitivity: z.string().optional(), readReceipt: z.boolean().optional(), replyTo: z.string().optional(),
 })
-function toOutgoing(d: any) {
-  return {
-    to: d.to, cc: d.cc, bcc: d.bcc, subject: d.subject, html: d.html, text: d.text,
-    inReplyTo: d.inReplyTo, references: d.references,
-    attachments: d.attachments?.map((x: any) => ({ filename: x.filename, content: Buffer.from(x.contentBase64, 'base64'), contentType: x.contentType })),
-    priority: d.priority, sensitivity: d.sensitivity, readReceipt: d.readReceipt, replyTo: d.replyTo,
-  }
-}
 mailRouter.post('/:accountId/send', async (req: AuthedRequest, res) => {
   const a = need(req, res); if (!a) return
   const p = sendSchema.safeParse(req.body); if (!p.success) return res.status(400).json({ error: 'invalid', detail: p.error.flatten() })
@@ -289,23 +299,30 @@ mailRouter.post('/:accountId/send', async (req: AuthedRequest, res) => {
 })
 mailRouter.post('/:accountId/draft', async (req: AuthedRequest, res) => {
   const a = need(req, res); if (!a) return
-  const p = sendSchema.partial({ to: true }).safeParse({ to: [], ...req.body }); if (!p.success) return res.status(400).json({ error: 'invalid' })
-  try { res.json(await saveDraft(a, toOutgoing({ ...p.data, to: p.data.to || [] }))) } catch (e) { ierr(res, e, 502, 'imap') }
+  const p = sendSchema.partial({ to: true }).extend({ replaceUid: z.number().int().positive().optional() }).safeParse({ to: [], ...req.body })
+  if (!p.success) return res.status(400).json({ error: 'invalid', detail: p.error.flatten() })
+  try { res.json(await saveDraft(a, toOutgoing({ ...p.data, to: p.data.to || [] }), p.data.replaceUid)) } catch (e) { ierr(res, e, 502, 'imap') }
 })
 mailRouter.post('/:accountId/schedule', (req: AuthedRequest, res) => {
   const a = need(req, res); if (!a) return
   const p = sendSchema.extend({ sendAt: z.string() }).safeParse(req.body); if (!p.success) return res.status(400).json({ error: 'invalid', detail: p.error.flatten() })
+  // Harmonogram porównuje terminy jako napisy ISO-8601 w UTC — każdy termin sprowadzamy do tej postaci.
+  const when = new Date(p.data.sendAt)
+  if (isNaN(when.getTime())) return res.status(400).json({ error: 'invalid', detail: 'sendAt: nieprawidłowa data (oczekiwany format ISO-8601).' })
+  const sendAt = when.toISOString()
   const id = uuid(), now = new Date().toISOString()
   db.prepare('INSERT INTO scheduled_messages (id,user_id,account_id,payload,send_at,status,created_at) VALUES (?,?,?,?,?,?,?)')
-    .run(id, req.userId, a.id, JSON.stringify(p.data), p.data.sendAt, 'pending', now)
-  res.json({ ok: true, id, sendAt: p.data.sendAt })
+    .run(id, req.userId, a.id, JSON.stringify({ ...p.data, sendAt }), sendAt, 'pending', now)
+  res.json({ ok: true, id, sendAt })
 })
 mailRouter.get('/scheduled', (req: AuthedRequest, res) => {
-  const rows = db.prepare("SELECT id,account_id,send_at,status,payload FROM scheduled_messages WHERE user_id=? AND status IN ('pending','sending') ORDER BY send_at").all(req.userId) as any[]
-  res.json({ scheduled: rows.map(r => { const d = JSON.parse(r.payload); return { id: r.id, accountId: r.account_id, sendAt: r.send_at, status: r.status, subject: d.subject, to: d.to } }) })
+  // Domyślnie tylko oczekujące i w trakcie; `?failed=1` dodaje nieudane (z opisem błędu), aby UI mógł je pokazać.
+  const statuses = req.query.failed === '1' ? "('pending','sending','error')" : "('pending','sending')"
+  const rows = db.prepare(`SELECT id,account_id,send_at,status,payload,attempts,last_error FROM scheduled_messages WHERE user_id=? AND status IN ${statuses} ORDER BY send_at`).all(req.userId) as any[]
+  res.json({ scheduled: rows.map(r => { const d = JSON.parse(r.payload); return { id: r.id, accountId: r.account_id, sendAt: r.send_at, status: r.status, subject: d.subject, to: d.to, attempts: r.attempts || 0, error: r.last_error || null } }) })
 })
 mailRouter.delete('/scheduled/:id', (req: AuthedRequest, res) => {
-  db.prepare("DELETE FROM scheduled_messages WHERE id=? AND user_id=? AND status='pending'").run(req.params.id, req.userId)
+  db.prepare("DELETE FROM scheduled_messages WHERE id=? AND user_id=? AND status IN ('pending','error')").run(req.params.id, req.userId)
   res.json({ ok: true })
 })
 

@@ -72,3 +72,28 @@ CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
 CREATE INDEX IF NOT EXISTS idx_accounts_user ON email_accounts(user_id);
 CREATE INDEX IF NOT EXISTS idx_wac_user ON webauthn_credentials(user_id);
 `)
+
+// ---------- migracje addytywne (tylko dodawanie kolumn; istniejące dane nie są zmieniane) ----------
+function hasColumn(table: string, col: string): boolean {
+  return (db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).some(c => c.name === col)
+}
+for (const [col, ddl] of [
+  ['attempts', 'attempts INTEGER NOT NULL DEFAULT 0'],
+  ['last_error', 'last_error TEXT'],
+  ['retry_at', 'retry_at TEXT'],
+  ['updated_at', 'updated_at TEXT'],
+] as const) {
+  if (!hasColumn('scheduled_messages', col)) db.exec(`ALTER TABLE scheduled_messages ADD COLUMN ${ddl}`)
+}
+
+// Gdy baza jest chwilowo zajęta (np. kopia), zapytanie czeka do 5 s zamiast kończyć się błędem SQLITE_BUSY.
+db.pragma('busy_timeout = 5000')
+db.pragma('synchronous = NORMAL')
+
+/** Usuwa wygasłe sesje i wyzwania WebAuthn (wcześniej rosły bez końca). */
+export function purgeExpired(): { sessions: number; challenges: number } {
+  const now = new Date().toISOString()
+  const s = db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(now).changes
+  const c = db.prepare('DELETE FROM webauthn_challenges WHERE expires_at < ?').run(now).changes
+  return { sessions: s, challenges: c }
+}
