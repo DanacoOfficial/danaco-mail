@@ -19,7 +19,13 @@ const regSchema = z.object({
   displayName: z.string().min(1).max(120).optional(),
   password: z.string().min(8).max(200),
 })
-authRouter.post('/register', limiter, (req, res) => {
+// Rejestracja jest otwarta, więc dodatkowo ograniczona: 10 nowych kont na godzinę z jednego adresu IP.
+const registerLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false })
+// ALLOW_REGISTRATION=0 w środowisku usługi zamyka samodzielną rejestrację (domyślnie otwarta).
+const registrationOpen = () => process.env.ALLOW_REGISTRATION !== '0'
+authRouter.get('/config', (_req, res) => res.json({ registration: registrationOpen() }))
+authRouter.post('/register', limiter, registerLimiter, (req, res) => {
+  if (!registrationOpen()) return res.status(403).json({ error: 'registration_closed', detail: 'Rejestracja nowych użytkowników jest wyłączona.' })
   const p = regSchema.safeParse(req.body)
   if (!p.success) return res.status(400).json({ error: 'invalid', detail: p.error.flatten() })
   const email = p.data.email.toLowerCase()
