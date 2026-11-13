@@ -85,5 +85,5 @@ if [ $OKH = 1 ]; then echo "usługa działa na wydaniu $REL"; else
   exit 1
 fi
 # najwyżej 3 wydania: bieżące, poprzednie i chroniony punkt cofnięcia 2026-10-14-92f98a39 (ostatnie wydanie sprzed awarii)
-incus exec $C --env P=$P --env REL=$REL -- bash -c 'cd $P/releases && CUR=$(basename $(readlink -f $P/current)); PROTECTED=2026-10-14-92f98a39; PREV=$(ls -1 | sort -r | grep -v -x -e "$CUR" -e "$PROTECTED" | head -1); for r in $(ls -1); do case "$r" in "$CUR"|"$PROTECTED"|"$PREV") ;; *) echo "usuwam stare wydanie $r"; rm -rf --one-file-system "$P/releases/$r";; esac; done' </dev/null
+incus exec $C --env P=$P --env REL=$REL -- bash -c 'cd $P/releases && CUR=$(basename $(readlink -f $P/current)); PROTECTED=2026-10-14-92f98a39; PREV=$(for d in $(ls -1); do echo "$(sed -n "s/^built=//p" $d/RELEASE 2>/dev/null | head -1) $d"; done | sort -r | awk "{print \$2}" | grep -v -x -e "$CUR" -e "$PROTECTED" | head -1); for r in $(ls -1); do case "$r" in "$CUR"|"$PROTECTED"|"$PREV") ;; *) echo "usuwam stare wydanie $r"; rm -rf --one-file-system "$P/releases/$r";; esac; done' </dev/null
 incus exec $C -- journalctl -u danaco-mail -n 8 --no-pager </dev/null | cut -c1-200
