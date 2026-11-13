@@ -320,7 +320,7 @@ async function searchUids(c: ImapFlow, criteria: SearchCriteria, extraText: stri
   return [...uids].sort((x, y) => y - x)
 }
 
-// ---------- wątki / wyszukiwanie pełnotekstowe (etap wyszukiwania i wątków) ----------
+// ---------- wątki / wyszukiwanie pełnotekstowe (Fala C) ----------
 // Wątki: skanujemy do `scan` najnowszych wiadomości folderu i grupujemy po
 // Message-ID / In-Reply-To / References (groupThreads — logika czysta, testowana jednostkowo).
 export async function listThreads(a: Account, folder: string, opts: { limit?: number; offset?: number; scan?: number } = {}) {

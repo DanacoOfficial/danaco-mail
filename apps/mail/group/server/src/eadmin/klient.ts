@@ -1,6 +1,6 @@
 // Łącznik rdzenia e-Administratora (danaco-eadmin-core) dla Danaco Mail.
 //
-// Utrzymuje JEDNO trwałe połączenie WebSocket do rdzenia (model „jeden e-Administrator wszędzie": wspólna,
+// Utrzymuje JEDNO trwałe połączenie WebSocket do rdzenia (model M1: wspólna,
 // globalna sesja Claude współdzielona przez Lynx / Mail / mobilną). Backend Mail
 // jest wąskim proxy: token rdzenia NIGDY nie trafia do przeglądarki, a front
 // rozmawia wyłącznie z tym backendem (SSE + POST) po autoryzacji operatora.

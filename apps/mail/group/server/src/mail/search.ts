@@ -1,4 +1,4 @@
-// Danaco Mail — parser zapytań wyszukiwania (etap wyszukiwania i wątków).
+// Danaco Mail — parser zapytań wyszukiwania (Fala C).
 // Zamienia zapytanie użytkownika (operatory w stylu "from:jan temat:umowa is:unread")
 // na kryteria IMAP SEARCH (imapflow SearchObject). Pełnotekstowość zapewnia kryterium
 // TEXT (nagłówki + treść) — indeks FTS utrzymuje serwer pocztowy (Stalwart);

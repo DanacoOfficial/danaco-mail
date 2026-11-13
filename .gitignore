@@ -1,4 +1,4 @@
-# Wzorzec .gitignore repozytorium projektu w układzie monorepo (plan przebudowy, krok 3 fazy przejścia na układ monorepo; B1 §6, B2 U1).
+# Wzorzec .gitignore repozytorium projektu w układzie monorepo (plan przebudowy, P11 krok 3; B1 §6, B2 U1).
 # Kopiowany do danaco-<projekt>/repository/.gitignore; reguły własne projektu dopisuje się na końcu.
 
 # Zależności i środowiska języków
@@ -9,7 +9,7 @@ node_modules/
 .danaco-venv/
 __pycache__/
 *.pyc
-# Katalogi o nazwach ogólnych zakotwiczone w korzeniu (uwaga weryfikacji fazy przejścia na układ monorepo): `src/data/`, `design/…/build/` aplikacji
+# Katalogi o nazwach ogólnych zakotwiczone w korzeniu (R10 weryfikacji P11): `src/data/`, `design/…/build/` aplikacji
 # bywają kodem. Wyniki budowy, dane i dzienniki programu w podkatalogu dopisuje się jawnie w regułach projektu na końcu,
 # np. `/services/<produkt>/<usługa>/data/`. Kontrola po zmianie: `git ls-files -ci --exclude-standard` = 0.
 /target/
