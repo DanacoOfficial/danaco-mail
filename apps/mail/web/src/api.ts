@@ -4,6 +4,8 @@ async function req(path: string, opts: RequestInit = {}): Promise<any> {
   const ct = r.headers.get('content-type') || ''
   const body = ct.includes('application/json') ? await r.json() : await r.text()
   if (!r.ok) {
+    // Wygasła sesja: aplikacja wraca do logowania zamiast sypać błędami przy każdej czynności.
+    if (r.status === 401 && !path.startsWith('/api/auth/')) window.dispatchEvent(new Event('dm-unauthorized'))
     const err: ApiError = Object.assign(new Error((body && body.error) || r.statusText), { status: r.status, body })
     throw err
   }
@@ -85,6 +87,7 @@ export const api = {
   // --- e-Administrator (panel operatorski; proxy do rdzenia danaco-eadmin-core) ---
   // Strumień odpowiedzi idzie osobno przez EventSource: GET /api/eadmin/strumien (SSE).
   eadminDostep: () => req('/api/eadmin/dostep'),
+  hotmailDostep: () => req('/api/hotmail/dostep'),
   eadminStan: () => req('/api/eadmin/stan'),
   eadminPolecenie: (tekst: string, katalog?: string) => post('/api/eadmin/polecenie', katalog ? { tekst, katalog } : { tekst }),
   eadminStop: () => post('/api/eadmin/stop'),

@@ -11,6 +11,7 @@ export default function App() {
     try { const r = await api.me(); setUser(r.user) } catch { setUser(null) } finally { setLoading(false) }
   }, [])
   useEffect(() => { refresh() }, [refresh])
+  useEffect(() => { const h = () => setUser(null); window.addEventListener('dm-unauthorized', h); return () => window.removeEventListener('dm-unauthorized', h) }, [])
 
   if (loading) return <div style={{ height: '100%', display: 'grid', placeItems: 'center', color: 'var(--text-4)' }}><span className="spin" /></div>
   if (!user) return <LoginView onAuthed={setUser} />

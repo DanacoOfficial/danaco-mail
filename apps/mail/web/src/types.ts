@@ -34,7 +34,9 @@ export interface SieveRule {
   conditions: SieveCondition[]
   action: { type: SieveActionType; folder?: string }
 }
-export interface SieveFilters { enabled: boolean; rules: SieveRule[]; hasScript?: boolean; activeScript?: string | null }
+export interface SieveVacation { enabled: boolean; subject: string; body: string; days: number; addresses?: string[] }
+export interface SieveForward { enabled: boolean; address: string; keepCopy: boolean }
+export interface SieveFilters { enabled: boolean; rules: SieveRule[]; hasScript?: boolean; activeScript?: string | null; vacation?: SieveVacation | null; forward?: SieveForward | null }
 
 // Kalendarz i kontakty — CalDAV/CardDAV przez serwer (Fala D / M3)
 export interface CalEvent {
