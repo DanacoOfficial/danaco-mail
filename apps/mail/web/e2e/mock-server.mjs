@@ -41,7 +41,7 @@ const state = {
 }
 function init() {
 state.folders = {}; state.msgs = {}; state.outbox = []; state.drafts = []; state.log = []; state.failNext = {}; state.delay = 0
-state.sieve = { enabled: true, rules: [], vacation: null, forward: null }
+state.sieve = { enabled: false, rules: [], vacation: null, forward: null }
 state.prefs = { signatures: [{ id: 's1', name: 'Firmowy', html: '<p>Z poważaniem,<br><b>Jan Tester</b><br>Danaco</p>' }, { id: 's2', name: 'Biuro', html: '<p>Biuro Danaco</p>' }], defaultSigId: 's1', sigByAccount: { a2: 's2' }, labels: [] }
 for (const a of state.accounts) {
   const sizes = a.id === 'a1' ? { INBOX: MAILS, Sent: 30, Drafts: 2, Trash: 5, Junk: 3, Archive: 12 } : { INBOX: 40, Sent: 4, Drafts: 0, Trash: 0, Junk: 0, Archive: 0 }

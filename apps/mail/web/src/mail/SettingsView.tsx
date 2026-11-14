@@ -67,7 +67,11 @@ export function SettingsView({ user, accounts, folders, prefs, savePrefs, prefsS
     const id = fAcct || accounts[0]?.id; if (!id || !fData) return
     setFBusy(true)
     try {
-      const r = await api.saveFilters(id, { enabled: fData.enabled, rules: fData.rules, ...patch } as any)
+      // Serwer wykonuje skrypt Sieve tylko wtedy, gdy jest aktywny: włączona odpowiedź lub przekazywanie aktywuje go,
+      // a po wyłączeniu obu skrypt zostaje aktywny tylko dla zapisanych i włączonych reguł.
+      const vac2 = 'vacation' in patch ? patch.vacation : fData.vacation, fwd2 = 'forward' in patch ? patch.forward : fData.forward
+      const on = !!vac2?.enabled || !!fwd2?.enabled || (fData.enabled && fData.rules.length > 0)
+      const r = await api.saveFilters(id, { enabled: on, rules: fData.rules, ...patch } as any)
       setFData({ ...fData, ...patch, ...(r && Array.isArray(r.rules) ? r : {}) }); flash('Zapisano na serwerze.')
     } catch (e: any) { flash('Błąd zapisu: ' + errText(e)) } finally { setFBusy(false) }
   }
@@ -79,7 +83,7 @@ export function SettingsView({ user, accounts, folders, prefs, savePrefs, prefsS
   async function saveSieve(next: SieveFilters) {
     const id = fAcct || accounts[0]?.id; if (!id) return
     setFBusy(true)
-    try { await api.saveFilters(id, { enabled: next.enabled, rules: next.rules }); setFData(next); flash('Filtry zapisane na serwerze.') }
+    try { await api.saveFilters(id, { enabled: next.enabled || !!next.vacation?.enabled || !!next.forward?.enabled, rules: next.rules }); setFData(next); flash('Filtry zapisane na serwerze.') }
     catch (e: any) { flash('Błąd zapisu filtrów: ' + errText(e)) }
     finally { setFBusy(false) }
   }

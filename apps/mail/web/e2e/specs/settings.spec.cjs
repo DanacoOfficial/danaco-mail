@@ -173,6 +173,12 @@ test.describe('ustawienia serwerowe', () => {
     await expect.poll(async () => (await state(page)).sieve.vacation?.enabled).toBe(true)
     const v = (await state(page)).sieve.vacation
     expect(v).toMatchObject({ subject: 'Poza biurem', body: 'Wracam w poniedziałek.', days: 3 })
+    expect((await state(page)).sieve.enabled).toBe(true)   // serwer wykonuje tylko aktywny skrypt Sieve
+    // wyłączenie odpowiedzi dezaktywuje skrypt, gdy nie ma reguł ani przekazywania
+    await dlg(page).getByRole('switch', { name: 'Odpowiedź automatyczna' }).click()
+    await dlg(page).getByRole('button', { name: 'Zapisz na serwerze' }).click()
+    await expect.poll(async () => (await state(page)).sieve.vacation?.enabled).toBe(false)
+    expect((await state(page)).sieve.enabled).toBe(false)
   })
 
   test('przekazywanie: walidacja adresu i zapis', async ({ page }) => {
@@ -186,5 +192,6 @@ test.describe('ustawienia serwerowe', () => {
     await dlg(page).getByLabel('Przekazuj na adres').fill('szef@firma.pl')
     await dlg(page).getByRole('button', { name: 'Zapisz na serwerze' }).click()
     await expect.poll(async () => (await state(page)).sieve.forward?.address).toBe('szef@firma.pl')
+    expect((await state(page)).sieve.enabled).toBe(true)   // serwer wykonuje tylko aktywny skrypt Sieve
   })
 })
