@@ -38,18 +38,18 @@ export function FolderPane({ accounts, accountId, onAccount, foldersByAccount, f
   const inboxUnseenAll = accounts.reduce((s, a) => s + ((foldersByAccount[a.id] || []).find(f => f.path.toUpperCase() === 'INBOX')?.unseen || 0), 0)
   const inboxTotalAll = accounts.reduce((s, a) => s + ((foldersByAccount[a.id] || []).find(f => f.path.toUpperCase() === 'INBOX')?.messages || 0), 0)
   const favRow = (f: Folder | undefined, label: string, icon: string) => f
-    ? <div className={'dm-fl' + (!unified && folder === f.path ? ' on' : '') + isDrop(accountId, f.path)} onClick={() => onFolder(accountId, f.path)} onContextMenu={e => onFolderCtx(e, f)} {...dnd(accountId, f.path)}>
+    ? <button type="button" className={'dm-fl' + (!unified && folder === f.path ? ' on' : '') + isDrop(accountId, f.path)} aria-current={!unified && folder === f.path ? 'page' : undefined} onClick={() => onFolder(accountId, f.path)} onContextMenu={e => onFolderCtx(e, f)} {...dnd(accountId, f.path)}>
         <Ic id={icon} /><span className="nm">{label}</span>{count(f)}
-      </div> : null
+      </button> : null
 
   return (
     <>
       <div className="dm-fsec"><Ic id="ic-chev" cls="cv" /> Ulubione
-        <button className="add" title="Nowy folder" onClick={onAddFolder}><Ic id="ic-plus" cls="sm" /></button>
+        <button className="add" title="Nowy folder" aria-label="Nowy folder" onClick={onAddFolder}><Ic id="ic-plus" cls="sm" /></button>
       </div>
-      <div className={'dm-fl' + (unified ? ' on' : '')} onClick={onUnified} title="Scalona skrzynka wszystkich kont">
+      <button type="button" className={'dm-fl' + (unified ? ' on' : '')} aria-current={unified ? 'page' : undefined} onClick={onUnified} title="Scalona skrzynka wszystkich kont">
         <Ic id="ic-inbox" /><span className="nm">Wszystkie odebrane</span>{inboxTotalAll > 0 && <span className="cnt">{inboxUnseenAll}/{inboxTotalAll}</span>}
-      </div>
+      </button>
       {favRow(sent, 'Wysłane', 'ic-send')}
       {favRow(drafts, 'Robocze', 'ic-draft')}
 
@@ -60,20 +60,20 @@ export function FolderPane({ accounts, accountId, onAccount, foldersByAccount, f
         const active = a.id === accountId
         return (
           <div key={a.id} className={'dm-acc' + (col ? ' col' : '')}>
-            <div className="dm-acc-h" onClick={() => setCollapsed(c => ({ ...c, [a.id]: !col }))}
+            <button type="button" className="dm-acc-h" aria-expanded={!col} onClick={() => setCollapsed(c => ({ ...c, [a.id]: !col }))}
               onContextMenu={e => onAccountCtx(e, a)} title={a.email}>
               <Ic id="ic-chev" cls="cv" />
               <span className="av2 av" style={{ background: a.color || '#0A6486' }}>{letter}</span>
               <b>{labelOf(a)}</b>
-            </div>
+            </button>
             <div className="dm-acc-body">
               {accFolders
                 ? sortFolders(accFolders).map(f => (
-                  <div key={f.path} className={'dm-fl sub' + (active && folder === f.path ? ' on' : '') + isDrop(a.id, f.path)} onClick={() => onFolder(a.id, f.path)}
+                  <button type="button" key={f.path} className={'dm-fl sub' + (active && !unified && folder === f.path ? ' on' : '') + isDrop(a.id, f.path)} aria-current={active && !unified && folder === f.path ? 'page' : undefined} onClick={() => onFolder(a.id, f.path)}
                     onContextMenu={active ? (e => onFolderCtx(e, f)) : undefined} title={folderLabel(f)} {...dnd(a.id, f.path)}>
                     <Ic id={ficon(f)} /><span className="nm">{folderLabel(f)}</span>
                     {count(f)}
-                  </div>))
+                  </button>))
                 : <div className="dm-fl sub" style={{ color: 'var(--tx3)', fontSize: 12 }}>Wczytywanie…</div>}
             </div>
           </div>
@@ -82,19 +82,19 @@ export function FolderPane({ accounts, accountId, onAccount, foldersByAccount, f
       {onLabel && (
         <>
           <div className="dm-fsec"><Ic id="ic-chev" cls="cv" /> Etykiety
-            <button className="add" title="Zarządzaj etykietami" onClick={onManageLabels}><Ic id="ic-plus" cls="sm" /></button>
+            <button className="add" title="Zarządzaj etykietami" aria-label="Zarządzaj etykietami" onClick={onManageLabels}><Ic id="ic-plus" cls="sm" /></button>
           </div>
           {(labels || []).length === 0
-            ? <div className="dm-fl sub" style={{ color: 'var(--tx3)', fontSize: 12, cursor: 'pointer' }} onClick={onManageLabels}>Utwórz pierwszą etykietę…</div>
+            ? <button type="button" className="dm-fl sub" style={{ color: 'var(--tx3)', fontSize: 12 }} onClick={onManageLabels}>Utwórz pierwszą etykietę…</button>
             : (labels || []).map(lab => (
-              <div key={lab.id} className={'dm-fl' + (activeLabel === lab.id ? ' on' : '')} onClick={() => onLabel(lab)} title={'Filtruj: ' + lab.name}>
+              <button type="button" key={lab.id} className={'dm-fl' + (activeLabel === lab.id ? ' on' : '')} onClick={() => onLabel(lab)} title={'Filtruj: ' + lab.name}>
                 <span className="dm-ldot" style={{ background: lab.color }} /><span className="nm">{lab.name}</span>
-              </div>))}
+              </button>))}
         </>
       )}
-      <div className="dm-fl" style={{ marginTop: 8, color: 'var(--cyan-d)', fontWeight: 700, paddingLeft: 16 }} onClick={onAddAccount}>
+      <button type="button" className="dm-fl" style={{ marginTop: 8, color: 'var(--cyan-d)', fontWeight: 700, paddingLeft: 16 }} onClick={onAddAccount}>
         <Ic id="ic-plus" /><span className="nm">Dodaj konto</span>
-      </div>
+      </button>
     </>
   )
 }

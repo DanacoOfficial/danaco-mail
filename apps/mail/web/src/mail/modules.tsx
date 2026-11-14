@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import type { Account, CalEvent, CardContact } from '../types'
 import { api } from '../api'
 import { Ic } from './icons'
+import { dialog } from './Dialog'
 
 const uid = () => Math.random().toString(36).slice(2, 9)
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -18,7 +19,7 @@ const DOW = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd']
 /* ===================== KALENDARZ (CalDAV) ===================== */
 type EvForm = { href?: string; uid?: string; etag?: string | null; date: string; time: string; endTime: string; title: string; place: string; note: string }
 
-export function Calendar({ flash, accounts, accountId }: PrDav) {
+export function Calendar({ flash, accounts, accountId, firstDay = 1 }: PrDav & { firstDay?: number }) {
   const [acc, setAcc] = useState(accountId)
   const [cursor, setCursor] = useState(new Date())
   const [view, setView] = useState<'month' | 'list'>('month')
@@ -67,14 +68,15 @@ export function Calendar({ flash, accounts, accountId }: PrDav) {
   }
   async function remove() {
     if (!edit?.href || busy) return
-    if (!confirm('Usunąć wydarzenie „' + edit.title + '"?')) return
+    if (!(await dialog.confirm('Usunąć wydarzenie „' + edit.title + '"?', { ok: 'Usuń', danger: true }))) return
     setBusy(true)
     try { await api.deleteEvent(acc, edit.href); setEdit(null); flash('Usunięto wydarzenie.'); load() }
     catch (e: any) { flash('Nie usunięto: ' + (e?.body?.detail || e.message)) }
     finally { setBusy(false) }
   }
 
-  const start = (new Date(y, m, 1).getDay() + 6) % 7
+  const start = (new Date(y, m, 1).getDay() - firstDay + 7) % 7
+  const dowHead = [...DOW.slice(firstDay === 0 ? 6 : firstDay - 1), ...DOW.slice(0, firstDay === 0 ? 6 : firstDay - 1)]
   const days = new Date(y, m + 1, 0).getDate()
   const cells: (Date | null)[] = []
   for (let i = 0; i < start; i++) cells.push(null)
@@ -102,7 +104,7 @@ export function Calendar({ flash, accounts, accountId }: PrDav) {
         <Ic id="ic-cal" />
         <div><b style={{ fontSize: 16 }}>Kalendarz niedostępny</b><br />{davErr}</div>
       </div> : view === 'month' ? <div className="dm-calwrap">
-        <div className="dm-calhead">{DOW.map(d => <span key={d}>{d}</span>)}</div>
+        <div className="dm-calhead">{dowHead.map(d => <span key={d}>{d}</span>)}</div>
         <div className="dm-calgrid">
           {cells.map((d, i) => {
             if (!d) return <div key={i} className="dm-cell muted" />
@@ -168,7 +170,7 @@ export function Tasks({ prefs, savePrefs, flash }: Pr) {
     <div key={t.id} className={'dm-titem' + (t.done ? ' done' : '')}>
       <span className="dm-tckk" onClick={() => upd(t.id, { done: !t.done })}>{t.done && <Ic id="ic-check" cls="sm" />}</span>
       <span className="dm-pri" style={{ background: PRC[t.priority || 'normal'] }} />
-      <span className="tt" onClick={() => { const n = prompt('Tytuł zadania:', t.title); if (n != null) upd(t.id, { title: n.trim() }) }}>{t.title}</span>
+      <span className="tt" onClick={async () => { const n = await dialog.prompt('Tytuł zadania:', t.title); if (n != null && n.trim()) upd(t.id, { title: n.trim() }) }}>{t.title}</span>
       <input type="date" className="meta" style={{ border: 'none', background: 'none', color: 'var(--tx3)' }} value={t.due || ''} onChange={e => upd(t.id, { due: e.target.value })} />
       <select className="meta" style={{ border: 'none', background: 'none' }} value={t.priority} onChange={e => upd(t.id, { priority: e.target.value })}><option value="high">Wysoki</option><option value="normal">Normalny</option><option value="low">Niski</option></select>
       <button className="dm-lhi" onClick={() => setTasks(tasks.filter(x => x.id !== t.id))}><Ic id="ic-trash" cls="sm" /></button>
@@ -229,7 +231,7 @@ export function Contacts({ prefs, flash, accounts, accountId }: PrDav & { prefs:
     finally { setBusy(false) }
   }
   async function remove(c: CardContact) {
-    if (busy || !confirm(`Usunąć kontakt „${c.fn}"?`)) return
+    if (busy || !(await dialog.confirm(`Usunąć kontakt „${c.fn}"?`, { ok: 'Usuń', danger: true }))) return
     setBusy(true)
     try { await api.deleteContact(acc, c.href); if (selHref === c.href) setSelHref(null); flash('Usunięto kontakt.'); load() }
     catch (e: any) { flash('Nie usunięto: ' + (e?.body?.detail || e.message)) }

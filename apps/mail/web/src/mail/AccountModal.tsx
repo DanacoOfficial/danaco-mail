@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { api } from '../api'
 import type { Account } from '../types'
+import { errText } from './util'
 
 const empty = { email: '', fromName: '', label: '', username: '', password: '', imapHost: '', imapPort: 993, imapSecure: true, smtpHost: '', smtpPort: 587, smtpSecure: false, smtpStarttls: true }
 
@@ -26,7 +27,7 @@ export function AccountModal({ onClose, onSaved, account }: { onClose: () => voi
   async function doTest() {
     setBusy('test'); setErr(''); setTest(null)
     try { setTest((editing && !f.password) ? await api.testAccount(account!.id) : await api.testAccountCfg(f)) }
-    catch { setErr('Test nie powiódł się.') } finally { setBusy('') }
+    catch (ex: any) { setErr('Test nie powiódł się: ' + errText(ex)) } finally { setBusy('') }
   }
   async function save() {
     setBusy('save'); setErr('')
@@ -38,18 +39,18 @@ export function AccountModal({ onClose, onSaved, account }: { onClose: () => voi
         await api.updateAccount(account!.id, payload); onSaved('Konto zaktualizowane.')
       } else { await api.addAccount(f); onSaved('Konto pocztowe dodane.') }
     }
-    catch (ex: any) { setErr('Nie udało się zapisać: ' + (ex?.body?.detail || ex?.message || '')) } finally { setBusy('') }
+    catch (ex: any) { setErr('Nie udało się zapisać: ' + errText(ex)) } finally { setBusy('') }
   }
   const ok = f.email && f.username && f.imapHost && f.smtpHost && (editing || !!f.password)
 
   return (
-    <div className="modal-back" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="modal wide">
-        <div className="modal-head"><h3>{editing ? 'Edytuj konto' : 'Dodaj konto pocztowe'}</h3><button className="icon-btn" onClick={onClose}>✕</button></div>
+    <div className="modal-back" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }} onKeyDown={e => { if (e.key === 'Escape') onClose() }}>
+      <div className="modal wide" role="dialog" aria-modal="true" aria-label={editing ? 'Edytuj konto' : 'Dodaj konto pocztowe'}>
+        <div className="modal-head"><h3>{editing ? 'Edytuj konto' : 'Dodaj konto pocztowe'}</h3><button className="icon-btn" aria-label="Zamknij" onClick={onClose}>✕</button></div>
         <div className="modal-body">
           <div className="grid2">
             <label className="field"><span>Adres e-mail</span><input type="email" value={f.email} onChange={e => upd({ email: e.target.value })} onBlur={onEmailBlur} placeholder="ty@danaco-group.pl" /></label>
-            <label className="field"><span>Nazwa wyświetlana (od)</span><input value={f.fromName} onChange={e => upd({ fromName: e.target.value })} placeholder="Dariusz Naharnowicz" /></label>
+            <label className="field"><span>Nazwa wyświetlana (od)</span><input value={f.fromName} onChange={e => upd({ fromName: e.target.value })} placeholder="Jan Kowalski" /></label>
           </div>
           <div className="grid2">
             <label className="field"><span>Użytkownik (login IMAP)</span><input value={f.username} onChange={e => upd({ username: e.target.value })} placeholder="zwykle = e-mail" /></label>

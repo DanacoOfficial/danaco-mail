@@ -51,7 +51,7 @@ export default function LoginView({ onAuthed }: { onAuthed: (u: User) => void })
             <div><span className="dot" /> Foldery, wątki, wyszukiwanie, załączniki, reguły</div>
           </div>
         </div>
-        <div className="foot">© {new Date().getFullYear()} Danaco Group · mail.danaco-core.pl</div>
+        <div className="foot">© {new Date().getFullYear()} Danaco Group · {window.location.host}</div>
       </div>
 
       <div className="login-panel">
@@ -64,7 +64,7 @@ export default function LoginView({ onAuthed }: { onAuthed: (u: User) => void })
 
           {mode === 'login' && passkeySupported() && (
             <>
-              <button className="btn btn-primary passkey-btn" onClick={passkey} disabled={busy}>
+              <button type="button" className="btn btn-primary passkey-btn" onClick={passkey} disabled={busy}>
                 {busy ? <span className="spin" /> : '🔐'} Zaloguj kluczem dostępu
               </button>
               <div className="divider">albo</div>
@@ -72,16 +72,16 @@ export default function LoginView({ onAuthed }: { onAuthed: (u: User) => void })
           )}
 
           {mode === 'login' && (
-            <div className="tabs">
-              <button className={tab === 'password' ? 'on' : ''} onClick={() => setTab('password')}>Hasło</button>
-              <button className={tab === 'pin' ? 'on' : ''} onClick={() => setTab('pin')}>PIN</button>
+            <div className="tabs" role="tablist" aria-label="Sposób logowania">
+              <button type="button" role="tab" aria-selected={tab === 'password'} className={tab === 'password' ? 'on' : ''} onClick={() => setTab('password')}>Hasło</button>
+              <button type="button" role="tab" aria-selected={tab === 'pin'} className={tab === 'pin' ? 'on' : ''} onClick={() => setTab('pin')}>PIN</button>
             </div>
           )}
 
           <form onSubmit={submit}>
             {mode === 'register' && (
               <label className="field"><span>Imię i nazwisko</span>
-                <input value={name} onChange={e => setName(e.target.value)} placeholder="Dariusz Naharnowicz" autoComplete="name" /></label>
+                <input value={name} onChange={e => setName(e.target.value)} placeholder="Jan Kowalski" autoComplete="name" /></label>
             )}
             <label className="field"><span>Adres e-mail (login)</span>
               <input type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="ty@danaco-group.pl" autoComplete="username" /></label>
@@ -97,7 +97,7 @@ export default function LoginView({ onAuthed }: { onAuthed: (u: User) => void })
                   placeholder="4–12 cyfr" maxLength={12} autoComplete="off" /></label>
             )}
 
-            {err && <div className="err">{err}</div>}
+            {err && <div className="err" role="alert">{err}</div>}
             <button className="btn btn-primary" style={{ width: '100%', justifyContent: 'center', padding: 12, marginTop: 8 }} disabled={busy}>
               {busy ? <span className="spin" /> : null} {mode === 'login' ? 'Zaloguj się' : 'Utwórz konto'}
             </button>
@@ -106,8 +106,8 @@ export default function LoginView({ onAuthed }: { onAuthed: (u: User) => void })
           <div className="divider" />
           <div className="small muted" style={{ textAlign: 'center' }}>
             {mode === 'login'
-              ? <>Nie masz konta? <button className="linkbtn" onClick={() => { setMode('register'); setErr('') }}>Zarejestruj się</button></>
-              : <>Masz już konto? <button className="linkbtn" onClick={() => { setMode('login'); setErr('') }}>Zaloguj się</button></>}
+              ? <>Nie masz konta? <button type="button" className="linkbtn" onClick={() => { setMode('register'); setErr('') }}>Zarejestruj się</button></>
+              : <>Masz już konto? <button type="button" className="linkbtn" onClick={() => { setMode('login'); setErr('') }}>Zaloguj się</button></>}
           </div>
         </div>
       </div>
