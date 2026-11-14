@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "e2e": "playwright test -c e2e/playwright.config.cjs",
+    "e2e:mock": "node e2e/mock-server.mjs"
   },
   "dependencies": {
     "@simplewebauthn/browser": "^13.1.0",
