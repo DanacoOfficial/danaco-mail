@@ -38,6 +38,7 @@ type Row = MsgRow & { _acct?: string; _uid?: number; _folder?: string; _al?: str
 const PALETTE = ['#1AB4EA', '#0A6486', '#E8B500', '#c0453f', '#7C4DFF', '#2E9E5B', '#E8730C', '#D6336C', '#5C6BC0']
 const LS = 'danaco-mail-layout'
 const DEFAULT_W = { f: 248, l: 380, m: 300 }
+const NO_LABELS: { id: string; name: string; color: string }[] = []
 const PAGE = 200            // serwer oddaje najwyżej 200 wiadomości na żądanie
 const MOBILE_Q = '(max-width: 820px)'
 const FILT_NAMES: Record<Filt, string> = { all: 'Wszystkie', unread: 'Nieprzeczytane', flagged: 'Oflagowane', attach: 'Z załącznikami', snoozed: 'Odłożone' }
@@ -127,7 +128,7 @@ export default function MailApp({ user, onLogout }: { user: User; onLogout: () =
   useEffect(() => { localStorage.setItem('danaco-mail-widok', viewMode) }, [viewMode])
   useEffect(() => { localStorage.setItem('danaco-mail-foldery', fpaneHide ? 'hide' : 'show') }, [fpaneHide])
   useEffect(() => { localStorage.setItem('danaco-mail-mojdzien', mydayHide ? 'hide' : 'show') }, [mydayHide])
-  useEffect(() => { setFmtCfg(prefs) }, [prefs])
+  setFmtCfg(prefs)   // przed renderem wierszy, bo formatują daty z tej konfiguracji
   useEffect(() => { if (!isMobile) setDrawer(false) }, [isMobile])
   useEffect(() => { const t = setTimeout(() => sessionStorage.removeItem('danaco-chunk-reload'), 10000); return () => clearTimeout(t) }, [])
 
@@ -179,7 +180,7 @@ export default function MailApp({ user, onLogout }: { user: User; onLogout: () =
 
   const labelOf = useCallback((a: Account) => (prefs?.acctNames?.[a.id]) || a.label || a.email, [prefs?.acctNames])
   // Etykiety (IMAP keywords) — trwałe po stronie serwera, widoczne w innych klientach.
-  const LABELS: { id: string; name: string; color: string }[] = prefs?.labels || []
+  const LABELS: { id: string; name: string; color: string }[] = prefs?.labels || NO_LABELS
   const KW = (id: string) => 'Danaco_' + id
   const loadFoldersFor = useCallback((id: string) => { if (id) api.folders(id).then(r => setFoldersByAccount(m => ({ ...m, [id]: r.folders }))).catch(() => {}) }, [])
   const labelToggle = useCallback((m: any, lab: { id: string; name: string; color: string }) => {
@@ -440,7 +441,7 @@ export default function MailApp({ user, onLogout }: { user: User; onLogout: () =
       return { totalThreads: Math.max(0, t.totalThreads - (t.threads.length - groups.length)), threads: groups }
     })
   }
-  const closeOpen = () => { setMessage(null); setSelUid(null); setOpenCtx(null) }
+  const closeOpen = () => { openSeq.current++; setLoadingMsg(false); setMessage(null); setSelUid(null); setOpenCtx(null) }
 
   /// Czynność hurtowa na wskazanych wierszach (zaznaczenie, pojedynczy wiersz z menu, gest, przeciągnięcie).
   /// Wiersze grupuje po koncie i folderze źródłowym — wyniki wyszukiwania i wspólnej skrzynki pochodzą z wielu.
@@ -523,9 +524,8 @@ export default function MailApp({ user, onLogout }: { user: User; onLogout: () =
       if (act === 'toggleSeen') return runBulk(sel.every(m => m.seen) ? 'unread' : 'read', sel)
       return runBulk(act, sel)
     }
-    if (!message) { flash('Najpierw wybierz wiadomość'); return }
     const row = (list.messages as Row[]).find(x => x.uid === selUid)
-    if (!row) { flash('Wiadomość nie znajduje się już na liście'); return }
+    if (!row) { flash(message ? 'Wiadomość nie znajduje się już na liście' : 'Najpierw wybierz wiadomość'); return }
     if (act === 'toggleSeen') return runBulk('unread', [row])
     return runBulk(act === 'move' ? 'moveTo' : act, [row], arg)
   }
@@ -954,7 +954,7 @@ export default function MailApp({ user, onLogout }: { user: User; onLogout: () =
                 threadGroups={threadsActive ? threadList.threads : undefined} viewMode={viewMode} onViewMode={changeViewMode}
                 folderChip={(m: any) => { if (!m._folder) return null; const f = (foldersByAccount[m._acct || accountId] || []).find(x => x.path === m._folder); return f ? folderLabel(f) : m._folder }}
                 focusedTabs={prefs?.mail?.focused === true} avatars={prefs?.mail?.senderImages !== false} newestTop={prefs?.conv?.newestTop !== false}
-                onSwipe={onSwipe} onFilter={filterMenu} filterLabel={filt !== 'all' ? FILT_NAMES[filt] : undefined} recipientMode={!unified && !globalSearch && (cur?.specialUse === '\\Sent' || cur?.specialUse === '\\Drafts')}
+                fmtKey={[prefs?.gen?.tz, prefs?.gen?.timeFmt, prefs?.gen?.dateFmt].join('|')} onSwipe={onSwipe} onFilter={filterMenu} filterLabel={filt !== 'all' ? FILT_NAMES[filt] : undefined} recipientMode={!unified && !globalSearch && (cur?.specialUse === '\\Sent' || cur?.specialUse === '\\Drafts')}
                 emptyHint={filt !== 'all' ? `Brak wiadomości w filtrze „${FILT_NAMES[filt]}”.` : search ? 'Brak wyników wyszukiwania.' : snoozedCount ? `Brak wiadomości (odłożone: ${snoozedCount}).` : undefined}
                 catOf={(uid: number) => { const id = prefs?.msgCat?.[folder + ':' + uid]; return (prefs?.categories || []).find((c: any) => c.id === id)?.color }}
                 isPinned={(uid: number) => !!prefs?.pinned?.[folder + ':' + uid]} />

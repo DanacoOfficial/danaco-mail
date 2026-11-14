@@ -1,5 +1,5 @@
 import type React from 'react'
-import { useRef, useState, useCallback, useEffect, Fragment } from 'react'
+import { useRef, useState, useCallback, useEffect, Fragment, memo } from 'react'
 import type { MsgRow, ThreadRow } from '../types'
 import { Ic } from './icons'
 import { fmtShortDate } from './util'
@@ -25,7 +25,57 @@ const PULL_AT = 72
 
 export type SwipeAct = 'delete' | 'read' | 'unread' | 'archive'
 
-export function MessageList({ title, total, rows, loading, odswieza, activeUid, selected, onSelect, onToggleStar, onSelChange, onBulk, onRefresh, onRowCtx, onRowDrag, hasMore, onMore, loadingMore, conversation, threadGroups, viewMode, onViewMode, folderChip, focusedTabs = false, avatars = true, catOf, isPinned, labels = [], newestTop = true, onSwipe, emptyHint, onFilter, filterLabel, recipientMode = false }: {
+type Label = { id: string; name: string; color: string }
+const NO_LABELS: Label[] = []
+type RowH = {
+  rowClick: (e: React.MouseEvent, m: MsgRow) => void; ctx: (e: React.MouseEvent, m: MsgRow) => void
+  down: (e: React.PointerEvent, m: MsgRow) => void; move: (e: React.PointerEvent) => void; up: (e: React.PointerEvent) => void
+  toggleCk: (e: React.MouseEvent, m: MsgRow) => void; toggleOne: (m: MsgRow) => void; star: (m: MsgRow) => void
+  drag: (m: MsgRow) => void; expand: (key: string) => void
+}
+type RowProps = {
+  m: MsgRow; sub: boolean; sel: boolean; active: boolean; cur: boolean; threadCount: number; unseenCount: number
+  gkey: string; open: boolean; cat?: string; pinned: boolean; chip: string | null; recipientMode: boolean
+  avatars: boolean; labels: Label[]; touchUi: boolean; draggable: boolean; fk: string; h: React.MutableRefObject<RowH>
+}
+/// Wiersz listy jako komponent z pamięcią podręczną: zmiana zaznaczenia czy odświeżenie listy przerysowuje tylko
+/// wiersze, których dane się zmieniły (przy tysiącach wierszy pełne przerysowanie trwało sekundy).
+const RowView = memo(function RowView(p: RowProps) {
+  const { m, sub, sel, h } = p
+  const nm = p.recipientMode ? (m.to?.[0] ? (m.to[0].name || m.to[0].address) : '(brak adresata)') : (m.fromText || m.from?.[0]?.address || '?')
+  const chips = p.labels.filter(l => ((m as any).flags || []).includes('Danaco_' + l.id))
+  return (
+    <div className="dm-rowwrap">
+      {p.touchUi && <div className="dm-swipebg" aria-hidden="true"><span className="l"><Ic id="ic-mailopen" />{m.seen ? 'Nieprzeczytana' : 'Przeczytana'}</span><span className="r"><Ic id="ic-trash" />Usuń</span></div>}
+      <div role="row" aria-selected={sel} aria-label={`${m.seen ? '' : 'Nieprzeczytana. '}${nm}. ${m.subject}`}
+        className={'dm-row' + (m.seen ? '' : ' unseen') + (sel ? ' sel' : '') + (p.active ? ' active' : '') + (p.cur ? ' cur' : '')} data-uid={m.uid} data-sub={sub ? '1' : undefined}
+        style={sub ? { paddingLeft: 32, background: 'var(--surface-2)' } : undefined}
+        onClick={e => h.current.rowClick(e, m)} onContextMenu={e => h.current.ctx(e, m)}
+        onPointerDown={e => h.current.down(e, m)} onPointerMove={e => h.current.move(e)} onPointerUp={e => h.current.up(e)} onPointerCancel={e => h.current.up(e)}
+        draggable={p.draggable}
+        onDragStart={e => { e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', String(m.uid)) } catch { /* */ } h.current.drag(m) }}>
+        <span className="dm-ck" onClick={e => h.current.toggleCk(e, m)} aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5L20 6" /></svg></span>
+        {p.avatars
+          ? <div className="dm-rav2 av" aria-hidden="true" style={{ background: sel ? 'var(--cyan-d)' : avColor(nm) }} onClick={e => { if (p.touchUi) { e.stopPropagation(); h.current.toggleOne(m) } }}>{sel && p.touchUi ? '✓' : inits(nm)}</div>
+          : <span style={{ width: 9, height: 9, borderRadius: '50%', background: m.seen ? 'var(--line-2)' : 'var(--cyan)', flex: 'none', marginTop: 12 }} />}
+        <div className="dm-rmain" role="gridcell">
+          <div className="dm-rtop"><span className="who">{p.recipientMode && <span className="dm-toprefix">Do: </span>}{nm}</span><span className="dt">{fmtShortDate(m.date)}</span></div>
+          <div className="subj">{p.cat && <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 2, background: p.cat, marginRight: 6, verticalAlign: 'middle' }} />}{m.subject}</div>
+          {(chips.length || p.chip) ? <div className="dm-rlabels">{p.chip && <span className="dm-lchip" title="Folder źródłowy" style={{ color: 'var(--tx3)', borderColor: 'var(--line-2)' }}><span className="d" style={{ background: 'var(--tx3)' }} />{p.chip}</span>}{chips.map(l => <span key={l.id} className="dm-lchip" style={{ color: l.color, borderColor: l.color }}><span className="d" style={{ background: l.color }} />{l.name}</span>)}</div> : null}
+        </div>
+        <div className="dm-rflags" role="gridcell">
+          {p.threadCount > 1 && p.unseenCount > 0 && <span className="dm-thr un" title={'Nieprzeczytane w wątku: ' + p.unseenCount}>{p.unseenCount}</span>}
+          {p.threadCount > 1 && <button type="button" className="dm-thr" tabIndex={-1} onClick={e => { e.stopPropagation(); h.current.expand(p.gkey) }} aria-expanded={p.open} title={'Wątek: ' + p.threadCount + ' wiadomości — rozwiń/zwiń'}>{p.threadCount}</button>}
+          {p.pinned && <span style={{ color: 'var(--cyan-d)' }} title="Przypięta"><Ic id="ic-pin" cls="sm" /></span>}
+          <button className={'dm-star' + (m.flagged ? ' on' : '')} tabIndex={-1} onClick={e => { e.stopPropagation(); h.current.star(m) }} title={m.flagged ? 'Usuń flagę' : 'Oflaguj'} aria-label={m.flagged ? 'Usuń flagę' : 'Oflaguj'} aria-pressed={m.flagged}><Ic id="ic-star" cls="sm" /></button>
+          {m.hasAttachments && <span title="Załącznik"><Ic id="ic-clip" cls="sm" /></span>}
+        </div>
+      </div>
+    </div>
+  )
+})
+
+export function MessageList({ title, total, rows, loading, odswieza, activeUid, selected, onSelect, onToggleStar, onSelChange, onBulk, onRefresh, onRowCtx, onRowDrag, hasMore, onMore, loadingMore, conversation, threadGroups, viewMode, onViewMode, folderChip, focusedTabs = false, avatars = true, catOf, isPinned, labels = NO_LABELS, newestTop = true, onSwipe, emptyHint, onFilter, filterLabel, recipientMode = false, fmtKey = '' }: {
   title: string; total: number; rows: MsgRow[]; loading: boolean
   /// Odświeżanie w tle (samoczynne co kilka minut, „Synchronizuj"): lista zostaje
   /// na ekranie, zmienia się tylko cienki pasek postępu pod nagłówkiem.
@@ -48,6 +98,7 @@ export function MessageList({ title, total, rows, loading, odswieza, activeUid, 
   emptyHint?: string
   onFilter?: (e: React.MouseEvent) => void; filterLabel?: string   // wskaźnik aktywnego filtru (np. „Nieprzeczytane”)
   recipientMode?: boolean   // Wysłane / Robocze: zamiast nadawcy pokazuj adresata
+  fmtKey?: string           // zmienia się z formatem dat/godzin — wiersze w pamięci podręcznej muszą się wtedy przerysować
 }) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
@@ -91,6 +142,26 @@ export function MessageList({ title, total, rows, loading, odswieza, activeUid, 
   /// więc emulowane zdarzenia myszy po dotknięciu nie mogą uruchamiać gumki ani kliknięć.
   const ptype = useRef<string>('mouse')
   const touchAt = useRef(0)
+  const hRef = useRef<RowH>(null as unknown as RowH)
+  const touchUi = useRef(typeof window !== 'undefined' && window.matchMedia('(hover: none)').matches).current
+  /// Jeden pływający pasek szybkich czynności zamiast trzech przycisków w każdym z tysięcy wierszy.
+  const hovRef = useRef<HTMLDivElement>(null)
+  const hovUid = useRef<number | null>(null)
+  const hideHov = () => { hovUid.current = null; if (hovRef.current) hovRef.current.style.display = 'none' }
+  const onOver = (e: React.MouseEvent) => {
+    const bar = hovRef.current; if (!bar || ptype.current === 'touch') return
+    const t = e.target as HTMLElement
+    if (t.closest('.dm-hov')) return
+    const row = t.closest<HTMLElement>('.dm-row')
+    if (!row || row.dataset.sub === '1') { hideHov(); return }
+    const uid = Number(row.dataset.uid); if (hovUid.current === uid) return
+    const wrap = row.parentElement as HTMLElement
+    hovUid.current = uid; bar.style.top = (wrap.offsetTop + wrap.offsetHeight - 40) + 'px'; bar.style.display = 'flex'
+  }
+  const hovAct = (kind: 'toggle' | 'archive' | 'delete') => {
+    const m = visibleRows.current.find(r => r.uid === hovUid.current); if (!m) return
+    hideHov(); onSwipe?.(kind === 'toggle' ? (m.seen ? 'unread' : 'read') : kind, m)
+  }
   /// Po długim przytrzymaniu i przesunięciu przeglądarka potrafi zgłosić jeszcze „kliknięcie” — to jedno jest pomijane.
   const suppressClick = useRef(false)
 
@@ -370,46 +441,19 @@ export function MessageList({ title, total, rows, loading, odswieza, activeUid, 
   const onTM = (e: React.TouchEvent) => { if (pullStart.current == null) return; const dy = e.touches[0].clientY - pullStart.current; setPull(dy > 8 ? Math.min(dy, PULL_AT * 1.6) : 0) }
   const onTE = () => { if (pull >= PULL_AT) onRefresh(); pullStart.current = null; setPull(0) }
 
+  useEffect(() => { hideHov() }, [rows]) // eslint-disable-line react-hooks/exhaustive-deps
+  hRef.current = {
+    rowClick, down: pdown, move: pmove, up: pend, toggleCk, toggleOne, star: onToggleStar,
+    ctx: (e, m) => { if (Date.now() - touchAt.current < 1500) { e.preventDefault(); return } onRowCtx(e, m) },
+    drag: m => onRowDrag?.(m),
+    expand: k => setExpanded(s => { const n = new Set(s); n.has(k) ? n.delete(k) : n.add(k); return n }),
+  }
   const renderRow = (m: MsgRow, threadCount = 0, sub = false, groupKey?: string, unseenCount = 0) => {
-    const nm = recipientMode ? (m.to?.[0] ? (m.to[0].name || m.to[0].address) : '(brak adresata)') : (m.fromText || m.from?.[0]?.address || '?')
-    const cat = catOf?.(m.uid)
     visibleRows.current.push(m)   // kolejność ekranowa dla zakresu z klawiszem Shift
-    const chips = labels.filter(l => ((m as any).flags || []).includes('Danaco_' + l.id)); const fc = folderChip?.(m)
-    return (
-      <div key={m.uid} className="dm-rowwrap">
-        <div className="dm-swipebg" aria-hidden="true"><span className="l"><Ic id="ic-mailopen" />{m.seen ? 'Nieprzeczytana' : 'Przeczytana'}</span><span className="r"><Ic id="ic-trash" />Usuń</span></div>
-        <div role="row" aria-selected={selected.has(m.uid)} aria-label={`${m.seen ? '' : 'Nieprzeczytana. '}${nm}. ${m.subject}`}
-          className={'dm-row' + (m.seen ? '' : ' unseen') + (selected.has(m.uid) ? ' sel' : '') + (activeUid === m.uid ? ' active' : '') + (focused && cursor === m.uid ? ' cur' : '')} data-uid={m.uid}
-          style={sub ? { paddingLeft: 32, background: 'var(--surface-2)' } : undefined}
-          onClick={e => rowClick(e, m)}
-          onContextMenu={e => { if (Date.now() - touchAt.current < 1500) { e.preventDefault(); return } onRowCtx(e, m) }}
-          onPointerDown={e => pdown(e, m)} onPointerMove={pmove} onPointerUp={pend} onPointerCancel={pend}
-          draggable={!!onRowDrag && !ciagnie && selected.has(m.uid) && ptype.current !== 'touch'}
-          onDragStart={e => { if (!onRowDrag) return; e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', String(m.uid)) } catch { /* */ } onRowDrag(m) }}>
-          <span className="dm-ck" onClick={e => toggleCk(e, m)} aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5L20 6" /></svg></span>
-          {avatars
-            ? <div className="dm-rav2 av" aria-hidden="true" style={{ background: selected.has(m.uid) ? 'var(--cyan-d)' : avColor(nm) }} onClick={e => { if (ptype.current === 'touch') { e.stopPropagation(); toggleOne(m) } }}>{selected.has(m.uid) && ptype.current === 'touch' ? '✓' : inits(nm)}</div>
-            : <span style={{ width: 9, height: 9, borderRadius: '50%', background: m.seen ? 'var(--line-2)' : 'var(--cyan)', flex: 'none', marginTop: 12 }} />}
-          <div className="dm-rmain" role="gridcell">
-            <div className="dm-rtop"><span className="who">{recipientMode && <span className="dm-toprefix">Do: </span>}{nm}</span><span className="dt">{fmtShortDate(m.date)}</span></div>
-            <div className="subj">{cat && <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 2, background: cat, marginRight: 6, verticalAlign: 'middle' }} />}{m.subject}</div>
-            {(chips.length || fc) ? <div className="dm-rlabels">{fc && <span className="dm-lchip" title="Folder źródłowy" style={{ color: 'var(--tx3)', borderColor: 'var(--line-2)' }}><span className="d" style={{ background: 'var(--tx3)' }} />{fc}</span>}{chips.map(l => <span key={l.id} className="dm-lchip" style={{ color: l.color, borderColor: l.color }}><span className="d" style={{ background: l.color }} />{l.name}</span>)}</div> : null}
-          </div>
-          <div className="dm-rflags" role="gridcell">
-          {onSwipe && !sub && <div className="dm-hov" role="group" aria-label="Szybkie czynności">
-            <button type="button" tabIndex={-1} title={m.seen ? 'Oznacz jako nieprzeczytaną' : 'Oznacz jako przeczytaną'} aria-label={m.seen ? 'Oznacz jako nieprzeczytaną' : 'Oznacz jako przeczytaną'} onClick={e => { e.stopPropagation(); onSwipe(m.seen ? 'unread' : 'read', m) }}><Ic id={m.seen ? 'ic-mail' : 'ic-mailopen'} cls="sm" /></button>
-            <button type="button" tabIndex={-1} title="Archiwizuj" aria-label="Archiwizuj" onClick={e => { e.stopPropagation(); onSwipe('archive', m) }}><Ic id="ic-archive" cls="sm" /></button>
-            <button type="button" tabIndex={-1} className="danger" title="Usuń" aria-label="Usuń" onClick={e => { e.stopPropagation(); onSwipe('delete', m) }}><Ic id="ic-trash" cls="sm" /></button>
-          </div>}
-            {threadCount > 1 && unseenCount > 0 && <span className="dm-thr un" title={'Nieprzeczytane w wątku: ' + unseenCount}>{unseenCount}</span>}
-            {threadCount > 1 && <button type="button" className="dm-thr" tabIndex={-1} onClick={e => { e.stopPropagation(); setExpanded(s => { const n = new Set(s); const k = groupKey ?? normSubj(m.subject); n.has(k) ? n.delete(k) : n.add(k); return n }) }} aria-expanded={expanded.has(groupKey ?? normSubj(m.subject))} title={'Wątek: ' + threadCount + ' wiadomości — rozwiń/zwiń'}>{threadCount}</button>}
-            {isPinned?.(m.uid) && <span style={{ color: 'var(--cyan-d)' }} title="Przypięta"><Ic id="ic-pin" cls="sm" /></span>}
-            <button className={"dm-star" + (m.flagged ? " on" : "")} tabIndex={-1} onClick={e => { e.stopPropagation(); onToggleStar(m) }} title={m.flagged ? 'Usuń flagę' : 'Oflaguj'} aria-label={m.flagged ? 'Usuń flagę' : 'Oflaguj'} aria-pressed={m.flagged}><Ic id="ic-star" cls="sm" /></button>
-            {m.hasAttachments && <span title="Załącznik"><Ic id="ic-clip" cls="sm" /></span>}
-          </div>
-        </div>
-      </div>
-    )
+    const gkey = groupKey ?? normSubj(m.subject)
+    return <RowView key={m.uid} m={m} sub={sub} sel={selected.has(m.uid)} active={activeUid === m.uid} cur={focused && cursor === m.uid}
+      threadCount={threadCount} unseenCount={unseenCount} gkey={gkey} open={expanded.has(gkey)} cat={catOf?.(m.uid)} pinned={!!isPinned?.(m.uid)} chip={folderChip?.(m) ?? null}
+      recipientMode={recipientMode} avatars={avatars} labels={labels} touchUi={touchUi} fk={fmtKey} draggable={!!onRowDrag && !ciagnie && selected.has(m.uid) && !touchUi} h={hRef} />
   }
 
   // Treść listy budowana przed zwróceniem JSX, bo `visibleRows` (kolejność ekranowa) napełnia się przy renderze wierszy.
@@ -497,7 +541,7 @@ export function MessageList({ title, total, rows, loading, odswieza, activeUid, 
       <div
         ref={scrollRef}
         className={'dm-scroll' + (selMode ? ' selmode' : '') + (ciagnie ? ' ciagnie' : '')}
-        onMouseDown={e => { onDown(e); if (drag.current) setCiagnie(true) }}
+        onMouseDown={e => { onDown(e); if (drag.current) setCiagnie(true) }} onMouseOver={onOver} onMouseLeave={hideHov}
         onTouchStart={onTS} onTouchMove={onTM} onTouchEnd={onTE} onTouchCancel={onTE}
       >
         {pull > 0 && <div className={'dm-pull' + (pull >= PULL_AT ? ' ready' : '')} style={{ height: Math.min(pull, PULL_AT) * 0.6 }} aria-hidden="true"><Ic id="ic-refresh" cls="sm" /></div>}
@@ -514,6 +558,11 @@ export function MessageList({ title, total, rows, loading, odswieza, activeUid, 
               przeglądarka nie znała obserwatora przecięcia. Przy zwykłym przewijaniu
               nikt go nie naciska: partia doczytuje się sama, zanim dojedzie na dół. */}
           <button className="bb dm-more" onClick={onMore} disabled={loadingMore} style={{ width: '100%', justifyContent: 'center' }}>{loadingMore ? 'Wczytywanie…' : 'Pokaż starsze'}</button>
+        </div>}
+        {onSwipe && !touchUi && <div ref={hovRef} className="dm-hov" role="group" aria-label="Szybkie czynności" style={{ display: 'none' }}>
+          <button type="button" tabIndex={-1} title="Przeczytana / nieprzeczytana" aria-label="Zmień stan przeczytania" onClick={() => hovAct('toggle')}><Ic id="ic-mailopen" cls="sm" /></button>
+          <button type="button" tabIndex={-1} title="Archiwizuj" aria-label="Archiwizuj" onClick={() => hovAct('archive')}><Ic id="ic-archive" cls="sm" /></button>
+          <button type="button" tabIndex={-1} className="danger" title="Usuń" aria-label="Usuń" onClick={() => hovAct('delete')}><Ic id="ic-trash" cls="sm" /></button>
         </div>}
         {rubber && <div className="dm-rubber" style={{ left: rubber.l, top: rubber.t, width: rubber.w, height: rubber.h }} />}
       </div>
