@@ -78,7 +78,8 @@ test.describe('telefon @mobile', () => {
     expect(noInner).toBe(true)
   })
 
-  test('długie przytrzymanie zaznacza, stuknięcie przełącza, pasek zbiorczy i ✕', async ({ page }) => {
+  test('długie przytrzymanie zaznacza, stuknięcie przełącza, pasek zbiorczy i ✕', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'zdarzenia dotyku przez CDP istnieją tylko w Chromium')
     await openApp(page)
     const t = await touch(page)
     const r = await center(rows(page).nth(3))
@@ -101,7 +102,8 @@ test.describe('telefon @mobile', () => {
     await expect(page.locator('.dm-rhd h2')).toHaveCount(0)
   })
 
-  test('przesunięcie w lewo usuwa wiadomość, w prawo zmienia stan przeczytania', async ({ page }) => {
+  test('przesunięcie w lewo usuwa wiadomość, w prawo zmienia stan przeczytania', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'zdarzenia dotyku przez CDP istnieją tylko w Chromium')
     await openApp(page)
     const t = await touch(page)
     const before = await rows(page).count()
@@ -117,7 +119,8 @@ test.describe('telefon @mobile', () => {
     await expect.poll(async () => ((await row.getAttribute('class')) || '').includes('unseen')).toBe(!was)
   })
 
-  test('przeciągnięcie listy w dół od góry odświeża skrzynkę', async ({ page }) => {
+  test('przeciągnięcie listy w dół od góry odświeża skrzynkę', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'zdarzenia dotyku przez CDP istnieją tylko w Chromium')
     await openApp(page)
     const t = await touch(page)
     const n0 = (await state(page)).log.filter(l => l.startsWith('messages a1 INBOX')).length
