@@ -42,6 +42,16 @@ test.describe('ustawienia', () => {
     expect((await prefs(page)).signatures).toHaveLength(2)   // reszta ustawień nietknięta
   })
 
+  test('zmiana zapisuje się także przy odświeżeniu karty tuż po kliknięciu', async ({ page }) => {
+    await openApp(page)
+    await openSettings(page)
+    await go(page, 'Ogólne', 'Powiadomienia')
+    await dlg(page).getByRole('switch', { name: 'Powiadomienia o nowej poczcie' }).click()
+    await expect(dlg(page).getByRole('status')).not.toHaveText('✓ Zapisano')   // do czasu zapisu wskaźnik nie pokazuje „Zapisano”
+    await page.reload()                                                          // zapis czeka w liczniku 350 ms — musi wyjść przy opuszczaniu strony
+    await expect.poll(async () => (await prefs(page)).notify?.mail).toBe(false)
+  })
+
   test('gęstość listy, motyw, wysoki kontrast i skala działają od razu', async ({ page }) => {
     await openApp(page)
     await openSettings(page)

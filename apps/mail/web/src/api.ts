@@ -70,6 +70,8 @@ export const api = {
   bulkDelete: (id: string, d: { folder: string; uids: number[] }) => post(`/api/mail/${id}/bulk/delete`, d),
   prefs: () => req('/api/mail/prefs'),
   savePrefs: (d: any) => req('/api/mail/prefs', { method: 'PUT', headers: JH, body: JSON.stringify(d) }),
+  /// Zapis przy zamykaniu lub odświeżaniu karty: `keepalive` pozwala żądaniu dokończyć się po zniknięciu strony.
+  savePrefsOnExit: (d: any) => { try { void fetch('/api/mail/prefs', { method: 'PUT', headers: JH, body: JSON.stringify(d), keepalive: true, credentials: 'same-origin' }).catch(() => {}) } catch { /* za duże dla keepalive — zapis przepadnie */ } },
   // --- filtry Sieve (serwerowe, ManageSieve) ---
   getFilters: (id: string) => req(`/api/mail/${id}/filters`),
   saveFilters: (id: string, d: { enabled: boolean; rules: any[] }) => req(`/api/mail/${id}/filters`, { method: 'PUT', headers: JH, body: JSON.stringify(d) }),

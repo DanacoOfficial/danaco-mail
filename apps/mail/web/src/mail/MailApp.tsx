@@ -155,12 +155,15 @@ export default function MailApp({ user, onLogout }: { user: User; onLogout: () =
   }, [flash])
   const savePrefs = useCallback((next: any) => {
     if (!readyRef.current) { flash('Ustawienia jeszcze się wczytują — spróbuj za chwilę.'); return }
-    prefsRef.current = next; setPrefs(next)
+    prefsRef.current = next; setPrefs(next); setPrefsStatus('saving')   // do czasu zapisu wskaźnik nie może pokazywać „Zapisano”
     clearTimeout(saveTimer.current); saveTimer.current = setTimeout(flushPrefs, 350)
   }, [flash, flushPrefs])
   useEffect(() => {
     const h = () => { if (document.visibilityState === 'hidden' && saveTimer.current) { clearTimeout(saveTimer.current); saveTimer.current = null; flushPrefs() } }
-    document.addEventListener('visibilitychange', h); return () => document.removeEventListener('visibilitychange', h)
+    // Odświeżenie lub zamknięcie karty w ciągu 350 ms od zmiany: zapis czeka w liczniku, więc wysyłamy go przy opuszczaniu strony.
+    const leave = () => { if (saveTimer.current && readyRef.current) { clearTimeout(saveTimer.current); saveTimer.current = null; api.savePrefsOnExit(prefsRef.current) } }
+    document.addEventListener('visibilitychange', h); window.addEventListener('pagehide', leave)
+    return () => { document.removeEventListener('visibilitychange', h); window.removeEventListener('pagehide', leave) }
   }, [flushPrefs])
 
   useEffect(() => { api.eadminDostep().then(r => setEadminDostep(r?.dostep === true)).catch(() => setEadminDostep(false)) }, [user.email])
