@@ -17,15 +17,20 @@ import { Splitter } from './Splitter'
 import { useBackLayer, useMedia, useOnFocusBack } from './hooks'
 import { folderLabel, buildQuote, escapeHtml, fmtFull, errText, playTone, setFmtCfg, onAccent } from './util'
 
-// Moduły poza pocztą ładowane dopiero przy wejściu — mniejszy pakiet startowy.
-const SettingsView = lazy(() => import('./SettingsView').then(m => ({ default: m.SettingsView })))
-const Calendar = lazy(() => import('./modules').then(m => ({ default: m.Calendar })))
-const Contacts = lazy(() => import('./modules').then(m => ({ default: m.Contacts })))
-const Tasks = lazy(() => import('./modules').then(m => ({ default: m.Tasks })))
-const Pulpit = lazy(() => import('./modules').then(m => ({ default: m.Pulpit })))
-const Addons = lazy(() => import('./modules').then(m => ({ default: m.Addons })))
-const EAdmin = lazy(() => import('./EAdmin').then(m => ({ default: m.EAdmin })))
-const ServerSpace = lazy(() => import('./PrzestrzenSerwerowa').then(m => ({ default: m.PrzestrzenSerwerowa })))
+// Moduły poza pocztą ładowane dopiero przy wejściu — mniejszy pakiet startowy. Po wdrożeniu nowej wersji
+// stare pliki znikają z serwera; wtedy karta odświeża się raz sama, zamiast zostać z pustym oknem.
+const lazyChunk = <T extends React.ComponentType<any>>(load: () => Promise<{ default: T }>) => lazy(() => load().catch(err => {
+  if (!sessionStorage.getItem('danaco-chunk-reload')) { sessionStorage.setItem('danaco-chunk-reload', '1'); location.reload(); return new Promise<never>(() => {}) }
+  throw err
+}))
+const SettingsView = lazyChunk(() => import('./SettingsView').then(m => ({ default: m.SettingsView })))
+const Calendar = lazyChunk(() => import('./modules').then(m => ({ default: m.Calendar })))
+const Contacts = lazyChunk(() => import('./modules').then(m => ({ default: m.Contacts })))
+const Tasks = lazyChunk(() => import('./modules').then(m => ({ default: m.Tasks })))
+const Pulpit = lazyChunk(() => import('./modules').then(m => ({ default: m.Pulpit })))
+const Addons = lazyChunk(() => import('./modules').then(m => ({ default: m.Addons })))
+const EAdmin = lazyChunk(() => import('./EAdmin').then(m => ({ default: m.EAdmin })))
+const ServerSpace = lazyChunk(() => import('./PrzestrzenSerwerowa').then(m => ({ default: m.PrzestrzenSerwerowa })))
 
 type Module = 'mail' | 'calendar' | 'contacts' | 'tasks' | 'pulpit' | 'serwer' | 'addons' | 'eadmin'
 type Filt = 'all' | 'unread' | 'flagged' | 'attach' | 'snoozed'
@@ -124,6 +129,7 @@ export default function MailApp({ user, onLogout }: { user: User; onLogout: () =
   useEffect(() => { localStorage.setItem('danaco-mail-mojdzien', mydayHide ? 'hide' : 'show') }, [mydayHide])
   useEffect(() => { setFmtCfg(prefs) }, [prefs])
   useEffect(() => { if (!isMobile) setDrawer(false) }, [isMobile])
+  useEffect(() => { const t = setTimeout(() => sessionStorage.removeItem('danaco-chunk-reload'), 10000); return () => clearTimeout(t) }, [])
 
   const flash = useCallback((m: string, action?: { label: string; run: () => void }) => { setToast({ text: m, action }); clearTimeout(toastT.current); toastT.current = setTimeout(() => setToast(null), action ? 8000 : 2800) }, [])
 
