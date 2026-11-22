@@ -1,3 +1,6 @@
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- https://github.com/DanacoOfficial | support@danaco-group.pl -->
 # Danaco Hotmail — pakiet rekordów DNS do wprowadzenia w OVH
 Data: 2026-07-30 · źródło: rejestr Stalwart (dnsZoneFile) domeny danaco-group.pl
 Wprowadza Operator w panelu OVH. **To ETAP KOŃCOWY** — dopiero gdy serwer nasłuchuje

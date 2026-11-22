@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.
+// Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
+// https://github.com/DanacoOfficial | support@danaco-group.pl
 // Panel „e-Administrator" — czat operatorski ze wspólną sesją rdzenia
 // danaco-eadmin-core (model M1: jedna sesja dla Lynx / Mail / mobilnej).
 // Rozmowa idzie przez backend Mail (wąskie proxy, token rdzenia nie opuszcza

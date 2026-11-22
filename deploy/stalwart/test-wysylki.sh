@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.
+# Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
+# https://github.com/DanacoOfficial | support@danaco-group.pl
 # Test dymny wysylki serwisowej: submission 587 (STARTTLS) -> skrzynka testowa, odczyt naglowkow IMAP.
 set -euo pipefail
 OD="$1"; PLIK="$2"; DO="test@danaco-group.pl"; K=/etc/danaco/secrets/danaco-mail/hotmail

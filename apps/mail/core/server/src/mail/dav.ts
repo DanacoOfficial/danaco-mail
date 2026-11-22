@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.
+// Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
+// https://github.com/DanacoOfficial | support@danaco-group.pl
 // Kalendarz i kontakty — klient CalDAV/CardDAV (RFC 4791 / RFC 6352) na wbudowanym fetch,
 // bez zewnętrznych zależności. Rozmawiamy ze Stalwartem (danaco-hotmail) po WireGuard;
 // do tego minimalny parser/serializer iCal (VEVENT) i vCard (v3/v4, tolerancyjnie). Fala D / M3.

@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.
+// Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
+// https://github.com/DanacoOfficial | support@danaco-group.pl
 // Wąskie proxy REST + SSE do rdzenia e-Administratora (danaco-eadmin-core).
 // Bezpieczniejszy wariant niż bezpośrednie połączenie z przeglądarki: token rdzenia
 // zostaje na serwerze, a dostęp mają wyłącznie operatorzy (EADMIN_OPERATORZY /

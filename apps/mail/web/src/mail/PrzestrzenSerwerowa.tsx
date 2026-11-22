@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.
+// Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
+// https://github.com/DanacoOfficial | support@danaco-group.pl
 // Przestrzeń serwerowa — panel administracyjny serwera pocztowego Danaco Hotmail (Stalwart 0.16).
 // Widoczny wyłącznie dla operatorów z listy HOTMAIL_OPERATORZY (bramka /api/hotmail/dostep).
 // Odtworzone 1:1 wg utraconych źródeł (referencja: bundle index-BMa0DpO5.js z 14:28)

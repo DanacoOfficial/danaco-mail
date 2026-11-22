@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.
+// Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
+// https://github.com/DanacoOfficial | support@danaco-group.pl
 // Filtry Sieve — klient ManageSieve (RFC 5804) po czystym TCP/TLS, bez zewnętrznych zależności.
 // Logowanie tymi samymi poświadczeniami, których backend używa do IMAP (konto pocztowe użytkownika).
 // Reguły trzymamy jako prosty JSON; skrypt Sieve generujemy z JSON-a, a oryginał JSON-a
