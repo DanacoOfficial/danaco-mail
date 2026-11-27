@@ -41,7 +41,7 @@ importers:
         version: 3.9.36
       nodemailer:
         specifier: ^10.0.15
-        version: 10.0.15
+        version: 10.6.1
       tsx:
         specifier: ^4.19.2
         version: 4.22.4
@@ -719,8 +719,8 @@ packages:
     resolution: {integrity: sha512-Cu6yUpX5Iavugm8BeX7c0wgU9CvOqfd1yM6A1d2q2ZMjym7GjpASv2GdRcTq3Fx+Sb5OgBkEEpw4VnAbY6Y5RA==}
     engines: {node: '>=10'}
 
-  nodemailer@10.0.15:
-    resolution: {integrity: sha512-EUqp5PhtcsYXs9Fq/lS7s/8zlTrnBqmzZWzFFROrNikMiz+om/YRKMwqN907t+0A1KKyT8jd39CBUbFZmaZmcA==}
+  nodemailer@10.6.1:
+    resolution: {integrity: sha512-d7kfFfS/tR4Aca+SBvRaQ+MXKNv7d2JiRe5TxaRcFT/kYMh4GGPnW9aKksTIEvyEbA7d/7HYWE4YPDEHxzJj/g==}
     engines: {node: '>=20.0.0'}
 
   object-inspect@1.13.4:
@@ -1645,7 +1645,7 @@ snapshots:
       iconv-lite: 0.7.3
       libmime: 5.4.7
       linkify-it: 5.0.2
-      nodemailer: 10.0.15
+      nodemailer: 10.6.1
       punycode.js: 2.3.1
       tlds: 1.261.0
 
@@ -1683,7 +1683,7 @@ snapshots:
     dependencies:
       semver: 7.8.5
 
-  nodemailer@10.0.15: {}
+  nodemailer@10.6.1: {}
 
   object-inspect@1.13.4: {}
 

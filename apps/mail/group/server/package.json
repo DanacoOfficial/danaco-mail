@@ -19,7 +19,7 @@
     "helmet": "^8.0.0",
     "imapflow": "^1.7.8",
     "mailparser": "^3.9.36",
-    "nodemailer": "^10.0.15",
+    "nodemailer": "^10.1.4",
     "tsx": "^4.19.2",
     "ws": "^8.21.1",
     "zod": "^3.24.1"
@@ -40,7 +40,7 @@
       "ip-address": "^10.3.1",
       "linkify-it": "^5.0.2",
       "deepmerge-ts": "^8.0.0",
-      "nodemailer": "^10.0.15"
+      "nodemailer": "^10.1.4"
     },
     "onlyBuiltDependencies": [
       "better-sqlite3",
@@ -52,6 +52,6 @@
     "ip-address": "^10.3.1",
     "linkify-it": "^5.0.2",
     "deepmerge-ts": "^8.0.0",
-    "nodemailer": "^10.0.15"
+    "nodemailer": "^10.1.4"
   }
 }
