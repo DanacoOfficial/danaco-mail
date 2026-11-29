@@ -1,3 +1,10 @@
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.png">
+  <img src=".github/assets/banner.png" alt="Danaco Mail" width="100%">
+</picture>
+</p>
+
 # danaco-mail/repository — monorepo projektu danaco-mail
 
 ## Cel
