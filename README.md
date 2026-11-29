@@ -5,6 +5,8 @@
 </picture>
 </p>
 
+> **About.** Danaco Mail: mail application — core, group and web client (monorepo). Part of [Danaco Official](https://github.com/DanacoOfficial), owned by Danaco Holding Group sp. z o.o. The documentation below is written in Polish.
+
 # danaco-mail/repository — monorepo projektu danaco-mail
 
 ## Cel
