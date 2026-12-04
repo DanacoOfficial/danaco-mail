@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.
+// Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
+// https://github.com/DanacoOfficial | support@danaco-group.pl
 // Danaco Mail — grupowanie wiadomości w wątki/konwersacje (Fala C).
 // Podstawa: nagłówki Message-ID / In-Reply-To / References (union-find po identyfikatorach).
 // Uzupełnienie: osierocone odpowiedzi (temat z prefiksem Re:/Odp:/Fwd, bez pasujących

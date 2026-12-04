@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.
+# Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
+# https://github.com/DanacoOfficial | support@danaco-group.pl
 # Danaco Hotmail — konto serwisowe (tylko do wysylki) dla witryny produktowej.
 # Uzycie: sudo bash dodaj-konto-serwisowe.sh <nazwa> <id-domeny> <plik-hasla> "<opis>"
 # Haslo generuje sam i zapisuje w pliku 600; nigdy go nie wypisuje.

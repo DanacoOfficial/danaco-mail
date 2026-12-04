@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.
+// Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
+// https://github.com/DanacoOfficial | support@danaco-group.pl
 // Ustawienia formatowania ustawiane z preferencji użytkownika (Ustawienia → Ogólne → Język i region).
 export const fmtCfg: { tz?: string; h12: boolean; date: 'dmy' | 'ymd' | 'mdy' } = { h12: false, date: 'dmy' }
 export function setFmtCfg(p: any) {
