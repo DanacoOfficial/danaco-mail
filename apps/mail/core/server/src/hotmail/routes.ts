@@ -35,7 +35,7 @@ function obsluzBlad(res: Response, e: unknown) {
   if (e instanceof BladHotmail) return res.status(e.status).json({ error: 'hotmail', komunikat: e.message, szczegoly: e.szczegoly })
   return res.status(500).json({ error: 'hotmail_wewnetrzny', komunikat: 'Nieoczekiwany błąd modułu serwerowego: ' + String((e as any)?.message || e) })
 }
-function zle(res: Response, p: z.SafeParseError<unknown>) {
+function zle(res: Response, p: z.ZodSafeParseError<unknown>) {
   return res.status(400).json({ error: 'invalid', komunikat: 'Nieprawidłowe dane formularza.', szczegoly: p.error.flatten() })
 }
 const ACC = () => idKontaRejestru()
