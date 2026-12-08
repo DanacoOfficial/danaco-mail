@@ -15,7 +15,6 @@ overrides:
   nodemailer@>=3.0.0 <10.1.4: ^10.1.4
   qs@>=6.7.0 <=6.16.0: ^6.16.1
   ws@>=8.0.0 <8.23.0: ^8.23.0
-  zod@<4.6.6: ^4.6.6
 
 importers:
 
@@ -55,7 +54,7 @@ importers:
         specifier: ^8.23.0
         version: 8.23.1
       zod:
-        specifier: ^4.6.6
+        specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
       '@types/better-sqlite3':
