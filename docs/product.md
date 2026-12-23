@@ -4,7 +4,7 @@ E-mail for companies: mail core, group features and a web client.
 
 ## Users
 
-Companies and teams that want business e-mail with shared mailboxes, operated by Danaco.
+Companies and teams that want business e-mail with mailing lists, operated by Danaco.
 
 ## Functions
 
@@ -18,7 +18,7 @@ The product runs as a service on infrastructure operated by Danaco Holding Group
 
 ## Status
 
-In development.
+In use at https://mail.danaco-group.pl. Danaco opens new accounts.
 
 ## Commercial terms
 

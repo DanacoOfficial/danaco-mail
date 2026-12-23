@@ -1,46 +1,63 @@
+<p align="right"><b>English</b> · <a href="README.pl.md">Polski</a></p>
+
+<a href="https://mail.danaco-group.pl"><img src="gallery/showcase/hero.webp" alt="Your mail. Fully under control. The Danaco Mail inbox on a large screen and on a phone" width="100%"></a>
+
 <p align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.png">
-  <img src="assets/banner.png" alt="Danaco Mail" width="100%">
-</picture>
+  <a href="https://mail.danaco-group.pl"><b>Sign in</b></a> ·
+  <a href="docs/features.md"><b>Features</b></a> ·
+  <a href="docs/security.md"><b>Security</b></a> ·
+  <a href="https://github.com/DanacoOfficial/danaco-mail/discussions"><b>Discussions</b></a>
 </p>
 
 # Danaco Mail
 
-E-mail for companies: mail core, group features and a web client.
+Danaco Mail is a mail client in the browser. It keeps all your accounts, your calendar and your contacts in one window.
 
-[Polski](README.pl.md)
+## Reply, and change your mind
 
-## Who it is for
+<img src="gallery/motion/reply.webp" alt="Opening a message, writing a reply and sending it with a five-second countdown and an undo button" width="100%">
 
-Companies and teams that want business e-mail with shared mailboxes, operated by Danaco.
+A sent message waits a few seconds before it leaves. Undo takes you back to the text.
 
-## Key features
+## The whole inbox on a phone
 
-- Mail core with mailboxes and domains
-- Group features for teams
-- Web client
+<img src="gallery/showcase/phones.webp" alt="Danaco Mail on three phones: the message list and an open message in the light and dark theme" width="100%">
 
-## Status
+## A calendar beside your mail
 
-In development.
+<img src="gallery/showcase/calendar.webp" alt="The month view of the calendar with meetings and deadlines" width="100%">
 
-## Documentation
+## Light or dark
 
-- [Product description](docs/product.md)
-- [Architecture overview](docs/architecture.md)
+<img src="gallery/showcase/themes.webp" alt="One inbox in the light and the dark theme" width="100%">
 
-## Availability
+## What it covers
 
-Hosted service operated by Danaco Holding Group. Source code and data are not published.
-Website: https://mail.danaco-group.pl
+| | |
+|---|---|
+| **All accounts together** | Separate mailboxes and one shared list of received mail. |
+| **Order** | Folders, threads, categories, flags, pinning and snoozing. |
+| **Search** | By sender, subject, date, attachment and unread state. |
+| **Writing** | Signatures, attachments, drafts, undo and scheduled sending. |
+| **Server rules** | Filters, automatic replies and forwarding also work when the browser is closed. |
+| **Calendar and contacts** | Kept on the mail server, next to the messages. |
+
+[All features](docs/features.md)
+
+## Good to know
+
+- Danaco Mail runs at [mail.danaco-group.pl](https://mail.danaco-group.pl). Danaco opens new accounts; write to support@danaco-group.pl.
+- The interface is in Polish.
+- The people, companies and messages in the graphics are made up.
 
 ## Contact
 
-Questions, demonstrations, licences and purchase of the project: support@danaco-group.pl.
-Public questions and ideas: [Discussions](https://github.com/DanacoOfficial/danaco-mail/discussions).
-Security: see [SECURITY.md](SECURITY.md).
+| | |
+|---|---|
+| **Accounts and cooperation** | support@danaco-group.pl |
+| **Questions and ideas** | [Discussions](https://github.com/DanacoOfficial/danaco-mail/discussions) |
+| **Security reports** | [Security policy](SECURITY.md) |
 
 ## License
 
-Copyright (c) 2026 Danaco Holding Group Sp. z o.o. All rights reserved. See [LICENSE](LICENSE).
+All rights reserved, Danaco Holding Group Sp. z o.o. The source code is private. The terms are in the [`LICENSE`](LICENSE) file.

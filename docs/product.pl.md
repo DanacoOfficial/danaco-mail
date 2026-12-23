@@ -4,7 +4,7 @@ Poczta dla firm: rdzeń pocztowy, funkcje grupowe i klient webowy.
 
 ## Użytkownicy
 
-Firmy i zespoły, które chcą poczty firmowej ze wspólnymi skrzynkami, prowadzonej przez Danaco.
+Firmy i zespoły, które chcą poczty firmowej z listami dystrybucyjnymi, prowadzonej przez Danaco.
 
 ## Funkcje
 
@@ -18,7 +18,7 @@ Produkt działa jako usługa na infrastrukturze prowadzonej przez Danaco Holding
 
 ## Stan
 
-W budowie.
+Działa pod adresem https://mail.danaco-group.pl. Nowe konta zakłada Danaco.
 
 ## Warunki handlowe
 
